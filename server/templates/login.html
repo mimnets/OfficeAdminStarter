@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}{% if setup %}প্রথম সেটআপ{% else %}লগইন{% endif %}{% endblock %}
+{% block main %}
+<section class="panel narrow">
+  <p class="brand">OfficeScan</p>
+  {% if setup %}
+  <h1>প্রথম সেটআপ</h1>
+  <p>সার্ভার ইনস্টলের শেষে একটি <strong>SETUP CODE</strong> দেখানো হয়েছে। সেটি এখানে লিখুন, আর নিজের জন্য একটি পাসওয়ার্ড ঠিক করুন।</p>
+  {% else %}
+  <h1>লগইন</h1>
+  {% endif %}
+  {% if !error.is_empty() %}<p class="notice critical" role="alert">{{ error }}</p>{% endif %}
+  {% if setup %}
+  <form method="post" action="/setup" class="stack">
+    <label>SETUP CODE <input name="code" required autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX-XXXX"></label>
+    <label>নতুন পাসওয়ার্ড (অন্তত ১০ অক্ষর) <input type="password" name="password" required minlength="10" autocomplete="new-password"></label>
+    <label>পাসওয়ার্ডটি আবার লিখুন <input type="password" name="again" required minlength="10" autocomplete="new-password"></label>
+    <button>সেভ করে ঢুকুন</button>
+  </form>
+  {% else %}
+  <form method="post" action="/login" class="stack">
+    <label>পাসওয়ার্ড <input type="password" name="password" required autofocus autocomplete="current-password"></label>
+    <button>ঢুকুন</button>
+  </form>
+  {% endif %}
+</section>
+{% endblock %}

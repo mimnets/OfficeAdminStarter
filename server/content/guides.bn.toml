@@ -1,0 +1,221 @@
+# All guide text shown to the owner. One entry per check id, one result per outcome of its rule.
+# Style: short sentences, everyday words, no blame, no alarm. One idea per step.
+# risk: "safe" changes nothing, "changes" changes a setting (needs undo),
+#       "danger" restarts the PC or moves files (the page asks before Copy).
+
+[unknown]
+title = "পরীক্ষা করা যায়নি"
+meaning = "এই পরীক্ষাটি শেষ হয়নি। তাই এখানে সমস্যা আছে কি না, জানা যায়নি।"
+why = "না জানা মানে ঠিক আছে, তা নয়।"
+steps = [
+  "MeshCentral Terminal থেকে আবার স্ক্যান চালান।",
+  "আবারও না হলে পিসিটি একবার রিস্টার্ট করে স্ক্যান চালান।",
+  "তবুও না হলে নিচের \"পিসির বার্তা\" লেখাটি কপি করে রাখুন। কারণ খুঁজতে কাজে লাগবে।",
+]
+confirm = "নতুন রিপোর্টে এই লেখাটি আর থাকবে না।"
+
+[new]
+title = "নতুন ধরনের পরীক্ষা"
+meaning = "পিসির স্ক্রিপ্ট সার্ভারের চেয়ে নতুন। সার্ভার এই ফলাফলটি এখনো বোঝে না।"
+steps = ["সার্ভার আপডেট করুন।"]
+
+# ---------------------------------------------------------------------------
+
+[checks."sec.defender.realtime"]
+name = "Defender-এর সার্বক্ষণিক সুরক্ষা"
+group = "ভাইরাস ও নিরাপত্তা"
+
+[checks."sec.defender.realtime".results.on]
+title = "Defender চালু আছে"
+meaning = "ফাইল খোলার সময় Defender সেটি পরীক্ষা করছে।"
+
+[checks."sec.defender.realtime".results.other]
+title = "অন্য একটি অ্যান্টিভাইরাস চালু আছে"
+meaning = "এই পিসিতে Defender-এর বদলে অন্য অ্যান্টিভাইরাস কাজ করছে। তখন Defender নিজে থেকেই থেমে থাকে।"
+steps = ["নামটি আপনার চেনা কি না, মিলিয়ে নিন। চেনা না হলে সেটি সন্দেহজনক।"]
+
+[checks."sec.defender.realtime".results.off]
+title = "Defender-এর সুরক্ষা বন্ধ আছে"
+meaning = "এই পিসিতে এখন কোনো অ্যান্টিভাইরাস ফাইল পরীক্ষা করছে না।"
+why = "পেনড্রাইভ বা মেইল থেকে ক্ষতিকর ফাইল এলে কেউ আটকাবে না। অনেক ভাইরাস নিজেই আগে Defender বন্ধ করে।"
+steps = [
+  "নিচের প্রথম কমান্ডটি MeshCentral Terminal-এ চালান। এতে সুরক্ষা চালু হবে।",
+  "দ্বিতীয় কমান্ডটি চালান। এতে ভাইরাসের তালিকা নতুন হবে।",
+  "তৃতীয় কমান্ডটি চালান। এতে পুরো পিসি স্ক্যান হবে। কয়েক ঘণ্টা লাগতে পারে।",
+  "আবার স্ক্যান চালিয়ে দেখুন।",
+]
+commands = [
+  { text = "সুরক্ষা চালু করুন", risk = "changes", defender = true, command = 'powershell -NoProfile -Command "Set-MpPreference -DisableRealtimeMonitoring $false"', undo = 'powershell -NoProfile -Command "Set-MpPreference -DisableRealtimeMonitoring $true"' },
+  { text = "ভাইরাসের তালিকা নতুন করুন", risk = "safe", defender = true, command = 'powershell -NoProfile -Command "Update-MpSignature"' },
+  { text = "পুরো পিসি স্ক্যান করুন", risk = "safe", defender = true, command = 'powershell -NoProfile -Command "Start-MpScan -ScanType FullScan"' },
+]
+confirm = "নতুন রিপোর্টে লেখা থাকবে \"Defender চালু আছে\"।"
+warnings = ["চালু করার পর সুরক্ষা আবার নিজে নিজে বন্ধ হলে সেটি সন্দেহজনক। তখন পিসিটি নেটওয়ার্ক থেকে আলাদা করুন।"]
+
+# ---------------------------------------------------------------------------
+
+[checks."sec.defender.threats"]
+name = "Defender কী ধরেছে"
+group = "ভাইরাস ও নিরাপত্তা"
+
+[checks."sec.defender.threats".results.none]
+title = "চেনা কোনো লক্ষণ পাওয়া যায়নি"
+meaning = "Defender-এর তালিকায় সাম্প্রতিক বা সক্রিয় কোনো হুমকি পাওয়া যায়নি।"
+
+[checks."sec.defender.threats".results.blocked]
+title = "Defender একটি ক্ষতিকর ফাইল আটকেছে"
+meaning = "সাম্প্রতিক সময়ে একটি ক্ষতিকর ফাইল এসেছিল। Defender বলছে, সেটি আটকানো হয়েছে।"
+why = "ফাইলটি কোথা থেকে এল, তা না জানলে আবার আসতে পারে।"
+steps = [
+  "নিচে ফাইলের ঠিকানা দেখুন। পেনড্রাইভ, Downloads নাকি মেইল থেকে এসেছে, বোঝার চেষ্টা করুন।",
+  "পেনড্রাইভ থেকে এলে সেটি আর কোনো পিসিতে লাগাবেন না।",
+  "নিচের কমান্ড দিয়ে পুরো পিসি একবার স্ক্যান করুন।",
+]
+commands = [
+  { text = "হুমকির বিস্তারিত দেখুন", risk = "safe", defender = true, command = 'powershell -NoProfile -Command "Get-MpThreat | Format-List ThreatName, IsActive, DidThreatExecute"' },
+  { text = "পুরো পিসি স্ক্যান করুন", risk = "safe", defender = true, command = 'powershell -NoProfile -Command "Start-MpScan -ScanType FullScan"' },
+]
+confirm = "স্ক্যান শেষে নতুন রিপোর্টে নতুন কোনো তারিখ যোগ হবে না। পুরোনোটি ৩০ দিন পর নিজে থেকেই চলে যাবে।"
+
+[checks."sec.defender.threats".results.failed]
+title = "Defender একটি ক্ষতিকর ফাইল সরাতে পারেনি"
+meaning = "Defender একটি ক্ষতিকর ফাইল পেয়েছে, কিন্তু সরানোর কাজ শেষ করতে পারেনি।"
+why = "ফাইলটি এখনো পিসিতে থাকতে পারে।"
+steps = [
+  "পিসিটি অফিসের শেয়ার ফোল্ডার ও পেনড্রাইভ থেকে আলাদা করুন।",
+  "নিচের প্রথম কমান্ডে ভাইরাসের তালিকা নতুন করুন।",
+  "দ্বিতীয় কমান্ডে পুরো পিসি স্ক্যান করুন।",
+  "ব্যবহারকারীকে কাজ সেভ করতে বলুন। তারপর তৃতীয় কমান্ডটি চালান। পিসি রিস্টার্ট হয়ে স্ক্যান হবে।",
+  "আবার স্ক্যান চালান। পিসি ঠিক হলে তারপর পেনড্রাইভ পরীক্ষা করুন।",
+]
+commands = [
+  { text = "ভাইরাসের তালিকা নতুন করুন", risk = "safe", defender = true, command = 'powershell -NoProfile -Command "Update-MpSignature"' },
+  { text = "পুরো পিসি স্ক্যান করুন", risk = "safe", defender = true, command = 'powershell -NoProfile -Command "Start-MpScan -ScanType FullScan"' },
+  { text = "Offline scan (পিসি রিস্টার্ট হবে)", risk = "danger", defender = true, command = 'powershell -NoProfile -Command "Start-MpWDOScan"' },
+]
+confirm = "আবার স্ক্যান চালান। একই ফাইলের নাম আর লাল দেখাবে না।"
+warnings = ["Offline scan-এর পরও একই জিনিস ফিরে এলে দরকারি ফাইলের ব্যাকআপ নিয়ে Windows নতুন করে ইনস্টল করুন।"]
+
+[checks."sec.defender.threats".results.active]
+title = "একটি হুমকি এখনো সক্রিয়"
+meaning = "Defender বলছে, একটি ক্ষতিকর ফাইল এখনো এই পিসিতে সক্রিয় আছে।"
+why = "এটি অন্য পিসি বা পেনড্রাইভে ছড়াতে পারে।"
+steps = [
+  "পিসিটি অফিসের শেয়ার ফোল্ডার ও পেনড্রাইভ থেকে আলাদা করুন।",
+  "নিচের প্রথম কমান্ডে হুমকির নাম দেখে লিখে রাখুন।",
+  "দ্বিতীয় কমান্ডে পুরো পিসি স্ক্যান করুন।",
+  "ব্যবহারকারীকে কাজ সেভ করতে বলুন। তারপর তৃতীয় কমান্ডটি চালান। পিসি রিস্টার্ট হয়ে স্ক্যান হবে।",
+  "আবার স্ক্যান চালান। পিসি ঠিক হলে তারপর পেনড্রাইভ পরীক্ষা করুন।",
+  "অন্য একটি পরিষ্কার পিসি থেকে মেইল ও ব্যাংকের পাসওয়ার্ড বদলান।",
+]
+commands = [
+  { text = "হুমকির বিস্তারিত দেখুন", risk = "safe", defender = true, command = 'powershell -NoProfile -Command "Get-MpThreat | Format-List ThreatName, IsActive, DidThreatExecute"' },
+  { text = "পুরো পিসি স্ক্যান করুন", risk = "safe", defender = true, command = 'powershell -NoProfile -Command "Start-MpScan -ScanType FullScan"' },
+  { text = "Offline scan (পিসি রিস্টার্ট হবে)", risk = "danger", defender = true, command = 'powershell -NoProfile -Command "Start-MpWDOScan"' },
+]
+confirm = "আবার স্ক্যান চালান। \"এখনো সক্রিয়\" লেখাটি আর থাকবে না।"
+warnings = ["Offline scan-এর পরও একই জিনিস ফিরে এলে দরকারি ফাইলের ব্যাকআপ নিয়ে Windows নতুন করে ইনস্টল করুন।"]
+
+[checks."sec.defender.threats".results.executed]
+title = "Defender একটি ভাইরাস ধরেছে, আর সেটি চালু হয়েছিল"
+meaning = "একটি ক্ষতিকর ফাইল এই পিসিতে চলেছে বলে Defender জানাচ্ছে।"
+why = "পাসওয়ার্ড চুরি হয়ে থাকতে পারে।"
+steps = [
+  "পিসিটি অফিসের শেয়ার ফোল্ডার ও পেনড্রাইভ থেকে আলাদা করুন।",
+  "নিচের প্রথম কমান্ডে হুমকির নাম দেখে লিখে রাখুন।",
+  "দ্বিতীয় কমান্ডে পুরো পিসি স্ক্যান করুন।",
+  "ব্যবহারকারীকে কাজ সেভ করতে বলুন। তারপর তৃতীয় কমান্ডটি চালান। পিসি রিস্টার্ট হয়ে স্ক্যান হবে।",
+  "আবার স্ক্যান চালান। পিসি ঠিক হলে তারপর পেনড্রাইভ পরীক্ষা করুন।",
+  "অন্য একটি পরিষ্কার পিসি থেকে মেইল ও ব্যাংকের পাসওয়ার্ড বদলান।",
+]
+commands = [
+  { text = "হুমকির বিস্তারিত দেখুন", risk = "safe", defender = true, command = 'powershell -NoProfile -Command "Get-MpThreat | Format-List ThreatName, IsActive, DidThreatExecute"' },
+  { text = "পুরো পিসি স্ক্যান করুন", risk = "safe", defender = true, command = 'powershell -NoProfile -Command "Start-MpScan -ScanType FullScan"' },
+  { text = "Offline scan (পিসি রিস্টার্ট হবে)", risk = "danger", defender = true, command = 'powershell -NoProfile -Command "Start-MpWDOScan"' },
+]
+confirm = "আবার স্ক্যান চালান। \"এখনো সক্রিয়\" লেখা থাকলে কাজ শেষ হয়নি। \"চালু হয়েছিল\" লেখাটি Defender-এর পুরোনো হিসাব, তাই কিছুদিন থাকতে পারে।"
+warnings = ["Offline scan-এর পরও একই জিনিস ফিরে এলে দরকারি ফাইলের ব্যাকআপ নিয়ে Windows নতুন করে ইনস্টল করুন।"]
+
+# ---------------------------------------------------------------------------
+
+[checks."sec.defender.exclusions"]
+name = "Defender যেখানে পরীক্ষা করে না"
+group = "ভাইরাস ও নিরাপত্তা"
+
+[checks."sec.defender.exclusions".results.none]
+title = "কোনো জায়গা বাদ দেওয়া নেই"
+meaning = "Defender সব জায়গা পরীক্ষা করতে পারছে।"
+
+[checks."sec.defender.exclusions".results.some]
+title = "Defender কিছু জায়গা পরীক্ষা করছে না"
+meaning = "নিচের জায়গাগুলো Defender-এর পরীক্ষা থেকে বাদ দেওয়া আছে।"
+why = "অফিসের সফটওয়্যারের জন্য কেউ এটি দিয়ে থাকতে পারেন। আবার ভাইরাসও নিজেকে লুকাতে এমন করে।"
+steps = [
+  "প্রতিটি জায়গা দেখুন। আপনি বা অফিসের সফটওয়্যারের লোক দিয়েছিলেন কি না, মনে করুন।",
+  "চেনা হলে কিছু করতে হবে না।",
+  "চেনা না হলে সেটির পাশের কমান্ডটি চালান।",
+  "তারপর নিচের কমান্ডে পুরো পিসি স্ক্যান করুন।",
+]
+commands = [
+  { text = "পুরো পিসি স্ক্যান করুন", risk = "safe", defender = true, command = 'powershell -NoProfile -Command "Start-MpScan -ScanType FullScan"' },
+]
+confirm = "আবার স্ক্যান চালান। সরানো জায়গাটি তালিকায় আর থাকবে না।"
+
+[checks."sec.defender.exclusions".results.risky]
+title = "Defender-এর পরীক্ষা থেকে বড় জায়গা বাদ দেওয়া আছে"
+meaning = "পুরো ড্রাইভ, ব্যবহারকারীর ফোল্ডার, Temp ফোল্ডার, বা প্রোগ্রাম ও স্ক্রিপ্ট ফাইল পরীক্ষা থেকে বাদ দেওয়া আছে।"
+why = "এসব জায়গায় ভাইরাস এলে Defender দেখবে না। এমন সেটিং সাধারণ কাজে লাগে না, তাই এটি সন্দেহজনক।"
+steps = [
+  "লাল চিহ্ন দেওয়া প্রতিটি জায়গার পাশের কমান্ডটি চালান।",
+  "হলুদ চিহ্ন দেওয়া জায়গা আপনার চেনা কি না, দেখুন। চেনা না হলে সেটিও সরান।",
+  "নিচের প্রথম কমান্ডে ভাইরাসের তালিকা নতুন করুন।",
+  "দ্বিতীয় কমান্ডে পুরো পিসি স্ক্যান করুন।",
+  "আবার স্ক্যান চালিয়ে দেখুন।",
+]
+commands = [
+  { text = "ভাইরাসের তালিকা নতুন করুন", risk = "safe", defender = true, command = 'powershell -NoProfile -Command "Update-MpSignature"' },
+  { text = "পুরো পিসি স্ক্যান করুন", risk = "safe", defender = true, command = 'powershell -NoProfile -Command "Start-MpScan -ScanType FullScan"' },
+]
+confirm = "আবার স্ক্যান চালান। সরানো জায়গাগুলো তালিকায় আর থাকবে না।"
+warnings = ["সরানোর পর একই জায়গা আবার ফিরে এলে কোনো প্রোগ্রাম এটি বসাচ্ছে। তখন পিসিটি নেটওয়ার্ক থেকে আলাদা করে Offline scan দিন।"]
+
+# ---------------------------------------------------------------------------
+
+[checks."sys.disk_space"]
+name = "ডিস্কে খালি জায়গা"
+group = "সাধারণ সমস্যা"
+
+[checks."sys.disk_space".results.ok]
+title = "ডিস্কে যথেষ্ট জায়গা আছে"
+meaning = "সব ড্রাইভে কাজ চালানোর মতো জায়গা খালি আছে।"
+
+[checks."sys.disk_space".results.low]
+title = "ডিস্কে জায়গা কমে আসছে"
+meaning = "অন্তত একটি ড্রাইভে খালি জায়গা কম।"
+why = "জায়গা কমলে পিসি ধীর হয়, আর Windows Update আটকে যেতে পারে।"
+steps = [
+  "ব্যবহারকারীকে Downloads ফোল্ডার ও Recycle Bin দেখতে বলুন। দরকার নেই এমন ফাইল মুছতে বলুন।",
+  "পিসিতে Settings, তারপর System, তারপর Storage খুলুন। কোন জিনিস বেশি জায়গা নিচ্ছে, দেখা যাবে।",
+  "সেখানে Temporary files-এ গিয়ে অস্থায়ী ফাইল মুছুন। Downloads-এ টিক থাকলে আগে তুলে দিন।",
+]
+commands = [
+  { text = "প্রতিটি ড্রাইভের খালি জায়গা দেখুন", risk = "safe", command = 'powershell -NoProfile -Command "Get-Volume | Format-Table DriveLetter, FileSystemLabel, SizeRemaining, Size"' },
+]
+confirm = "আবার স্ক্যান চালান। খালি জায়গা ১৫% বা তার বেশি হলে সবুজ হবে।"
+
+[checks."sys.disk_space".results.full]
+title = "ডিস্ক প্রায় ভরে গেছে"
+meaning = "অন্তত একটি ড্রাইভে প্রায় কোনো জায়গা খালি নেই।"
+why = "ফাইল সেভ না-ও হতে পারে। Windows Update ও Defender-এর আপডেটও আটকে যেতে পারে।"
+steps = [
+  "ব্যবহারকারীকে এখনকার কাজ অন্য ড্রাইভে বা শেয়ার ফোল্ডারে সেভ করতে বলুন।",
+  "Recycle Bin খালি করুন। আগে দেখে নিন, দরকারি কিছু আছে কি না।",
+  "পিসিতে Settings, তারপর System, তারপর Storage খুলুন। কোন জিনিস বেশি জায়গা নিচ্ছে, দেখা যাবে।",
+  "সেখানে Temporary files-এ গিয়ে অস্থায়ী ফাইল মুছুন। Downloads-এ টিক থাকলে আগে তুলে দিন।",
+  "বড় ভিডিও বা পুরোনো ফাইল অন্য ডিস্কে সরান।",
+]
+commands = [
+  { text = "প্রতিটি ড্রাইভের খালি জায়গা দেখুন", risk = "safe", command = 'powershell -NoProfile -Command "Get-Volume | Format-Table DriveLetter, FileSystemLabel, SizeRemaining, Size"' },
+]
+confirm = "আবার স্ক্যান চালান। লাল চিহ্নটি আর থাকবে না।"
+warnings = ["Windows বা Program Files ফোল্ডার থেকে হাতে কিছু মুছবেন না।"]

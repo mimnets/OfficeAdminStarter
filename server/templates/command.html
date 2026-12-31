@@ -1,0 +1,18 @@
+{% macro command_box(c) %}
+<div class="command">
+  <p class="command-title"><strong>{{ c.text }}</strong> <span class="risk">{{ c.icon }} {{ c.word }}</span></p>
+  {% if c.danger %}
+  <label class="confirm"><input type="checkbox" class="allow-copy"> ব্যবহারকারীর কাজ সেভ করা হয়েছে। আমি কমান্ডটি কপি করতে চাই।</label>
+  {% endif %}
+  <div class="copy-row"><code lang="en">{{ c.command }}</code><button type="button" class="copy" {% if c.danger %}disabled{% endif %}>কপি</button></div>
+  {% if !c.undo.is_empty() %}
+  <details class="undo"><summary>আগের অবস্থায় ফেরাতে চাইলে</summary>
+    <div class="copy-row"><code lang="en">{{ c.undo }}</code><button type="button" class="copy">কপি</button></div>
+  </details>
+  {% endif %}
+</div>
+{% endmacro %}
+
+{% macro plain_command(text) %}
+<div class="copy-row"><code lang="en">{{ text }}</code><button type="button" class="copy">কপি</button></div>
+{% endmacro %}

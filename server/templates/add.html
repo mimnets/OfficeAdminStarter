@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% import "command.html" as cmd %}
+{% block title %}নতুন পিসি যোগ{% endblock %}
+{% block nav %}{% include "nav.html" %}{% endblock %}
+{% block main %}
+<h1>নতুন পিসি যোগ</h1>
+<p>প্রথমে একটি পিসিতে করুন। ঠিক থাকলে ৫টিতে, তারপর বাকিগুলোতে।</p>
+
+<section class="panel">
+  <h2>১. ফাইলটি নামান</h2>
+  <p>এক ফাইল দিয়েই সব পিসিতে ইনস্টল করা যাবে। এটি {{ days }} দিন কাজ করবে।</p>
+  <form method="post" action="/add/zip"><input type="hidden" name="csrf" value="{{ csrf }}"><button>OfficeScan-client.zip নামান</button></form>
+  <p class="notice warning">ফাইলটির ভেতরে পিসি যোগ করার গোপন কোড আছে। কাউকে মেইল করবেন না, শেয়ার ফোল্ডারেও রাখবেন না।</p>
+</section>
+
+<section class="panel">
+  <h2>২. পিসিতে পাঠান</h2>
+  <ol>
+    <li>MeshCentral-এ পিসিটি খুলুন, তারপর <strong>Files</strong> ট্যাবে যান।</li>
+    <li><code lang="en">C:\Program Files</code> ফোল্ডারে ঢুকুন। অন্য কোথাও রাখবেন না।</li>
+    <li>সেখানে <code lang="en">OfficeScan-client.zip</code> upload করুন। নাম বদলাবেন না।</li>
+  </ol>
+</section>
+
+<section class="panel">
+  <h2>৩. ইনস্টল করুন</h2>
+  <p>একই পিসির <strong>Terminal</strong> ট্যাবে এটি পেস্ট করে Enter চাপুন। ইনস্টল হয়ে প্রথম স্ক্যানও নিজে থেকে চলবে।</p>
+  {% call cmd::plain_command(install) %}{% endcall %}
+  <p>শেষে <code lang="en">OK: report sent.</code> লেখা এলে <a href="/">সব পিসি</a> পাতায় রিপোর্ট দেখা যাবে।</p>
+</section>
+
+<section class="panel">
+  <h2>পরে আবার স্ক্যান করতে</h2>
+  {% call cmd::plain_command(scan) %}{% endcall %}
+  <details class="undo"><summary>পিসি থেকে OfficeScan মুছে ফেলতে চাইলে</summary>
+    {% call cmd::plain_command(uninstall) %}{% endcall %}
+  </details>
+</section>
+
+{% if !tokens.is_empty() %}
+<section class="panel">
+  <h2>চালু থাকা ফাইল</h2>
+  <p>ফাইল হারিয়ে গেলে বা ভুল হাতে পড়লে বাতিল করুন। আগে যোগ হওয়া পিসির কোনো সমস্যা হবে না।</p>
+  <ul class="items">
+  {% for t in tokens %}
+    <li>বানানো হয়েছে {{ t.created }}, চলবে {{ t.expires }} পর্যন্ত
+      <form method="post" action="/add/cancel"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="id" value="{{ t.id }}"><button class="quiet">বাতিল করুন</button></form></li>
+  {% endfor %}
+  </ul>
+</section>
+{% endif %}
+{% endblock %}

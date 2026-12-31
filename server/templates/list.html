@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}সব পিসি{% endblock %}
+{% block nav %}{% include "nav.html" %}{% endblock %}
+{% block main %}
+<h1>সব পিসি</h1>
+
+{% for w in waiting %}
+<section class="notice warning">
+  <p><strong>{{ w.hostname }}</strong> নামে একটি পিসি অনুমতির অপেক্ষায় আছে ({{ w.when }})। এই নামের পিসি আগেই তালিকায় আছে। আপনি নিজে এখন ইনস্টল না করে থাকলে "বাতিল" দিন।</p>
+  <div class="buttons">
+    <form method="post" action="/pc/{{ w.id }}/approve"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="same_pc" value="yes"><button>একই পিসি, আবার ইনস্টল করেছি</button></form>
+    <form method="post" action="/pc/{{ w.id }}/approve"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="same_pc" value="no"><button class="quiet">আলাদা পিসি, নাম এক</button></form>
+    <form method="post" action="/pc/{{ w.id }}/reject"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="quiet">বাতিল</button></form>
+  </div>
+</section>
+{% endfor %}
+
+{% if total == 0 %}
+<section class="panel">
+  <h2>এখনো কোনো পিসি যোগ হয়নি</h2>
+  <p>প্রথমে একটি পিসি দিয়ে শুরু করুন।</p>
+  <p><a class="button" href="/add">নতুন পিসি যোগ করুন</a></p>
+</section>
+{% else %}
+<ul class="tiles">
+  {% for t in tiles %}
+  <li><a class="tile {{ t.badge.class }}" href="{% if t.selected %}/{% else %}/?status={{ t.key }}{% endif %}" {% if t.selected %}aria-current="true"{% endif %}><span class="number">{{ t.count }}</span><span>{{ t.badge.icon }} {{ t.badge.word }}</span></a></li>
+  {% endfor %}
+</ul>
+
+<form class="search" method="get" action="/" role="search">
+  <input type="hidden" name="status" value="{{ status }}">
+  <label>পিসি বা ব্যবহারকারীর নাম <input type="search" name="q" value="{{ q }}"></label>
+  <button>খুঁজুন</button>
+  {% if !q.is_empty() || !status.is_empty() %}<a href="/">সব দেখুন</a>{% endif %}
+</form>
+
+{% if rows.is_empty() %}
+<p>এই খোঁজে কোনো পিসি মেলেনি।</p>
+{% else %}
+<table class="pcs">
+  <thead><tr><th>পিসি</th><th>অবস্থা</th><th>প্রধান সমস্যা</th><th>শেষ রিপোর্ট</th></tr></thead>
+  <tbody>
+  {% for r in rows %}
+  <tr>
+    <td><a href="/pc/{{ r.id }}">{{ r.hostname }}</a>{% if !r.label.is_empty() %}<br><span class="muted">{{ r.label }}</span>{% endif %}</td>
+    <td><span class="badge {{ r.badge.class }}">{{ r.badge.icon }} {{ r.badge.word }}</span></td>
+    <td>{{ r.problem }}</td>
+    <td>{{ r.when }}{% if r.stale %}<br><strong>পুরোনো রিপোর্ট</strong>{% endif %}</td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endif %}
+{% endif %}
+{% endblock %}

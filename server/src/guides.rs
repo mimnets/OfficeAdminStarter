@@ -1,0 +1,137 @@
+//! All Bangla guide text comes from content/guides.bn.toml.
+
+use std::collections::HashMap;
+
+use serde::Deserialize;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Risk {
+    /// Changes nothing.
+    Safe,
+    /// Changes a setting. Must have an undo command.
+    Changes,
+    /// Restarts the PC or moves files. The page asks for a confirmation before Copy.
+    Danger,
+}
+
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Command {
+    pub text: String,
+    pub risk: Risk,
+    pub command: String,
+    pub undo: Option<String>,
+    /// Works only while Microsoft Defender is the active antivirus.
+    #[serde(default)]
+    pub defender: bool,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Guide {
+    pub title: String,
+    pub meaning: String,
+    #[serde(default)]
+    pub why: String,
+    #[serde(default)]
+    pub steps: Vec<String>,
+    #[serde(default)]
+    pub commands: Vec<Command>,
+    #[serde(default)]
+    pub confirm: String,
+    #[serde(default)]
+    pub warnings: Vec<String>,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct CheckText {
+    name: String,
+    group: String,
+    results: HashMap<String, Guide>,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Guides {
+    /// Used for every check that could not be done.
+    unknown: Guide,
+    /// Used for a check this server does not know yet.
+    new: Guide,
+    checks: HashMap<String, CheckText>,
+}
+
+impl Guides {
+    pub fn load() -> Self {
+        toml::from_str(include_str!("../content/guides.bn.toml")).expect("guides.bn.toml is tested at build time")
+    }
+
+    pub fn get(&self, check_id: &str, variant: &str) -> &Guide {
+        self.checks.get(check_id).and_then(|c| c.results.get(variant)).unwrap_or(match variant {
+            "new" => &self.new,
+            _ => &self.unknown,
+        })
+    }
+
+    pub fn name<'a>(&'a self, check_id: &'a str) -> &'a str {
+        self.checks.get(check_id).map_or(check_id, |c| &c.name)
+    }
+
+    pub fn group(&self, check_id: &str) -> &str {
+        self.checks.get(check_id).map_or("অন্যান্য", |c| &c.group)
+    }
+
+    /// Every fixed command, for the tests.
+    pub fn commands(&self) -> impl Iterator<Item = &Command> {
+        self.checks
+            .values()
+            .flat_map(|c| c.results.values())
+            .chain([&self.unknown, &self.new])
+            .flat_map(|g| &g.commands)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn every_result_has_a_guide() {
+        let g = Guides::load();
+        for (id, variants) in [
+            ("sec.defender.realtime", vec!["on", "off", "other"]),
+            ("sec.defender.threats", vec!["none", "blocked", "failed", "active", "executed"]),
+            ("sec.defender.exclusions", vec!["none", "some", "risky"]),
+            ("sys.disk_space", vec!["ok", "low", "full"]),
+        ] {
+            let c = g.checks.get(id).unwrap_or_else(|| panic!("no text for {id}"));
+            for v in &variants {
+                assert!(c.results.contains_key(*v), "no text for {id} / {v}");
+            }
+            assert_eq!(c.results.len(), variants.len(), "unused text in {id}");
+        }
+        assert_eq!(g.checks.len(), crate::rules::RULES.len());
+    }
+
+    #[test]
+    fn commands_are_one_ascii_line_with_an_undo() {
+        let g = Guides::load();
+        assert!(g.commands().count() > 0);
+        for c in g.commands() {
+            for line in std::iter::once(&c.command).chain(&c.undo) {
+                assert!(line.bytes().all(|b| (b' '..=b'~').contains(&b)), "{line}");
+                assert_eq!(line.matches('"').count() % 2, 0, "{line}");
+            }
+            assert_eq!(c.risk == Risk::Changes, c.undo.is_some(), "undo is for settings: {}", c.command);
+        }
+    }
+
+    #[test]
+    fn wording_rules() {
+        let text = include_str!("../content/guides.bn.toml");
+        for banned in ["ভাইরাস নেই", "নিশ্চিত ভাইরাস"] {
+            assert!(!text.contains(banned), "{banned}");
+        }
+    }
+}

@@ -1,0 +1,6 @@
+/.tools/
+/server/target/
+/dist/
+/deploy/site.env
+/dev-data/
+*.zip
