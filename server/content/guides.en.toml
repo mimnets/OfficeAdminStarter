@@ -1,0 +1,589 @@
+# The English copy of guides.bn.toml. Change both files together: a test compares their commands.
+# All guide text shown to the owner. One entry per check id, one result per outcome of its rule.
+# Style: short sentences, everyday words, no blame, no alarm. One idea per step.
+# risk: "safe" changes nothing, "changes" changes a setting (needs undo),
+#       "danger" restarts the PC or moves files (the page asks before Copy).
+
+[unknown]
+title = "Could not be checked"
+meaning = "This check did not finish. So we do not know if there is a problem here."
+why = "Not knowing does not mean it is fine."
+steps = [
+  "Run the scan again from the MeshCentral Terminal.",
+  "If it fails again, restart the PC once and scan again.",
+  "If it still fails, copy the text after \"Message from the PC\" below. It helps to find the cause.",
+]
+confirm = "This text will be gone in the new report."
+
+[new]
+title = "New kind of check"
+meaning = "The script on the PC is newer than the server. The server does not understand this result yet."
+steps = ["Update the server."]
+
+# ---------------------------------------------------------------------------
+
+[checks."sec.defender.realtime"]
+name = "Defender real-time protection"
+group = "Virus and security"
+
+[checks."sec.defender.realtime".results.on]
+title = "Defender is on"
+meaning = "Defender checks files when they are opened."
+
+[checks."sec.defender.realtime".results.other]
+title = "Another antivirus is on"
+meaning = "Another antivirus is working on this PC instead of Defender. Defender then pauses by itself."
+steps = ["Check that you know this name. If you do not, it is suspicious."]
+
+[checks."sec.defender.realtime".results.off]
+title = "Defender protection is off"
+meaning = "No antivirus is checking files on this PC now."
+why = "Nothing will stop a harmful file from a USB drive or an email. Many viruses turn Defender off first."
+steps = [
+  "Run the first command below in the MeshCentral Terminal. It turns protection on.",
+  "Run the second command. It updates the virus list.",
+  "Run the third command. It scans the whole PC. This can take a few hours.",
+  "Run the scan again and look at the result.",
+]
+commands = [
+  { text = "Turn on protection", risk = "changes", defender = true, command = 'powershell -NoProfile -Command "Set-MpPreference -DisableRealtimeMonitoring $false"', undo = 'powershell -NoProfile -Command "Set-MpPreference -DisableRealtimeMonitoring $true"' },
+  { text = "Update the virus list", risk = "safe", defender = true, command = 'powershell -NoProfile -Command "Update-MpSignature"' },
+  { text = "Scan the whole PC. The PC can be very slow for a few hours, so run it after office hours", risk = "safe", defender = true, command = 'powershell -NoProfile -Command "Start-MpScan -ScanType FullScan"' },
+]
+confirm = "The new report will say \"Defender is on\"."
+warnings = ["If protection turns itself off again, that is suspicious. Then disconnect the PC from the network."]
+
+# ---------------------------------------------------------------------------
+
+[checks."sec.defender.threats"]
+name = "What Defender has caught"
+group = "Virus and security"
+
+[checks."sec.defender.threats".results.none]
+title = "No known signs were found"
+meaning = "Defender's list shows no recent or active threat."
+
+[checks."sec.defender.threats".results.blocked]
+title = "Defender blocked a harmful file"
+meaning = "A harmful file arrived recently. Defender says it was blocked."
+why = "If you do not know where the file came from, it can come again."
+steps = [
+  "Look at the file location below. Try to work out if it came from a USB drive, Downloads or an email.",
+  "If it came from a USB drive, do not plug that drive into any other PC.",
+  "Scan the whole PC once with the command below.",
+]
+commands = [
+  { text = "See the threat details", risk = "safe", defender = true, command = 'powershell -NoProfile -Command "Get-MpThreat | Format-List ThreatName, IsActive, DidThreatExecute"' },
+  { text = "Scan the whole PC. The PC can be very slow for a few hours, so run it after office hours", risk = "safe", defender = true, command = 'powershell -NoProfile -Command "Start-MpScan -ScanType FullScan"' },
+]
+confirm = "After the scan, the new report will show no new date. The old one goes away by itself after 30 days."
+
+[checks."sec.defender.threats".results.failed]
+title = "Defender could not remove a harmful file"
+meaning = "Defender found a harmful file but could not finish removing it."
+why = "The file may still be on the PC."
+steps = [
+  "Keep the PC away from the office shared folders and USB drives.",
+  "Update the virus list with the first command below.",
+  "Scan the whole PC with the second command.",
+  "Ask the user to save their work. Then run the third command. The PC restarts and scans.",
+  "Run the scan again. When the PC is fine, check the USB drives.",
+]
+commands = [
+  { text = "Update the virus list", risk = "safe", defender = true, command = 'powershell -NoProfile -Command "Update-MpSignature"' },
+  { text = "Scan the whole PC. The PC can be very slow for a few hours, so run it after office hours", risk = "safe", defender = true, command = 'powershell -NoProfile -Command "Start-MpScan -ScanType FullScan"' },
+  { text = "Offline scan (the PC will restart)", risk = "danger", defender = true, command = 'powershell -NoProfile -Command "Start-MpWDOScan"' },
+]
+confirm = "Run the scan again. The same file name will no longer be red."
+warnings = ["If the same item comes back after the offline scan, back up the needed files and reinstall Windows."]
+
+[checks."sec.defender.threats".results.active]
+title = "A threat is still active"
+meaning = "Defender says a harmful file is still active on this PC."
+why = "It can spread to other PCs or USB drives."
+steps = [
+  "Keep the PC away from the office shared folders and USB drives.",
+  "See the name of the threat with the first command below and write it down.",
+  "Scan the whole PC with the second command.",
+  "Ask the user to save their work. Then run the third command. The PC restarts and scans.",
+  "Run the scan again. When the PC is fine, check the USB drives.",
+  "Change the email and bank passwords from another, clean PC.",
+]
+commands = [
+  { text = "See the threat details", risk = "safe", defender = true, command = 'powershell -NoProfile -Command "Get-MpThreat | Format-List ThreatName, IsActive, DidThreatExecute"' },
+  { text = "Scan the whole PC. The PC can be very slow for a few hours, so run it after office hours", risk = "safe", defender = true, command = 'powershell -NoProfile -Command "Start-MpScan -ScanType FullScan"' },
+  { text = "Offline scan (the PC will restart)", risk = "danger", defender = true, command = 'powershell -NoProfile -Command "Start-MpWDOScan"' },
+]
+confirm = "Run the scan again. The words \"still active\" will be gone."
+warnings = ["If the same item comes back after the offline scan, back up the needed files and reinstall Windows."]
+
+[checks."sec.defender.threats".results.executed]
+title = "Defender caught a virus, and it had run"
+meaning = "Defender reports that a harmful file ran on this PC."
+why = "Passwords may have been stolen."
+steps = [
+  "Keep the PC away from the office shared folders and USB drives.",
+  "See the name of the threat with the first command below and write it down.",
+  "Scan the whole PC with the second command.",
+  "Ask the user to save their work. Then run the third command. The PC restarts and scans.",
+  "Run the scan again. When the PC is fine, check the USB drives.",
+  "Change the email and bank passwords from another, clean PC.",
+]
+commands = [
+  { text = "See the threat details", risk = "safe", defender = true, command = 'powershell -NoProfile -Command "Get-MpThreat | Format-List ThreatName, IsActive, DidThreatExecute"' },
+  { text = "Scan the whole PC. The PC can be very slow for a few hours, so run it after office hours", risk = "safe", defender = true, command = 'powershell -NoProfile -Command "Start-MpScan -ScanType FullScan"' },
+  { text = "Offline scan (the PC will restart)", risk = "danger", defender = true, command = 'powershell -NoProfile -Command "Start-MpWDOScan"' },
+]
+confirm = "Run the scan again. If it says \"still active\", the work is not finished. \"it had run\" comes from Defender's history, so it can stay for a while."
+warnings = ["If the same item comes back after the offline scan, back up the needed files and reinstall Windows."]
+
+# ---------------------------------------------------------------------------
+
+[checks."sec.defender.exclusions"]
+name = "Where Defender does not look"
+group = "Virus and security"
+
+[checks."sec.defender.exclusions".results.none]
+title = "Nothing is excluded"
+meaning = "Defender can check every place."
+
+[checks."sec.defender.exclusions".results.some]
+title = "Defender is not checking some places"
+meaning = "The places below are excluded from Defender's checks."
+why = "Someone may have set this for office software. A virus also does this to hide itself."
+steps = [
+  "Look at each place. Try to remember if you or the office software people set it.",
+  "If you know it, you do not need to do anything.",
+  "If you do not know it, run the command beside it.",
+  "Then scan the whole PC with the command below.",
+]
+commands = [
+  { text = "Scan the whole PC. The PC can be very slow for a few hours, so run it after office hours", risk = "safe", defender = true, command = 'powershell -NoProfile -Command "Start-MpScan -ScanType FullScan"' },
+]
+confirm = "Run the scan again. The removed place will no longer be in the list."
+
+[checks."sec.defender.exclusions".results.risky]
+title = "Large areas are excluded from Defender's checks"
+meaning = "A whole drive, a user folder, a Temp folder, or program and script files are excluded from the checks."
+why = "Defender will not see a virus in these places. Normal work does not need such a setting, so it is suspicious."
+steps = [
+  "Run the command beside each place marked red.",
+  "Check if you know the places marked yellow. If you do not, remove them too.",
+  "Update the virus list with the first command below.",
+  "Scan the whole PC with the second command.",
+  "Run the scan again and look at the result.",
+]
+commands = [
+  { text = "Update the virus list", risk = "safe", defender = true, command = 'powershell -NoProfile -Command "Update-MpSignature"' },
+  { text = "Scan the whole PC. The PC can be very slow for a few hours, so run it after office hours", risk = "safe", defender = true, command = 'powershell -NoProfile -Command "Start-MpScan -ScanType FullScan"' },
+]
+confirm = "Run the scan again. The removed places will no longer be in the list."
+warnings = ["If the same place comes back after you remove it, some program is adding it. Then disconnect the PC from the network and run an offline scan."]
+
+# ---------------------------------------------------------------------------
+
+[checks."sec.defender.signatures"]
+name = "Defender virus list"
+group = "Virus and security"
+
+[checks."sec.defender.signatures".results.fresh]
+title = "The virus list is up to date"
+meaning = "Defender can recognise new viruses too."
+
+[checks."sec.defender.signatures".results.old]
+title = "The virus list is old"
+meaning = "The list that Defender uses to recognise viruses has not been updated for many days."
+why = "Defender may not recognise viruses that came out after that."
+steps = [
+  "Run the command below.",
+  "If it shows an error, check that the PC has internet.",
+  "Run the scan again and look at the result.",
+]
+commands = [
+  { text = "Update the virus list", risk = "safe", defender = true, command = 'powershell -NoProfile -Command "Update-MpSignature"' },
+]
+confirm = "The new report will show a list that is 0 or 1 days old."
+
+[checks."sec.defender.signatures".results.very_old]
+title = "The virus list is very old"
+meaning = "The list that Defender uses to recognise viruses has not been updated for many days."
+why = "Defender may not recognise viruses that came out after that."
+steps = [
+  "Run the command below.",
+  "If it shows an error, check that the PC has internet.",
+  "Run the scan again and look at the result.",
+]
+commands = [
+  { text = "Update the virus list", risk = "safe", defender = true, command = 'powershell -NoProfile -Command "Update-MpSignature"' },
+]
+confirm = "The new report will show a list that is 0 or 1 days old."
+
+# ---------------------------------------------------------------------------
+
+[checks."sec.shortcut_worm"]
+name = "Shortcut virus and coin miner"
+group = "Virus and security"
+
+[checks."sec.shortcut_worm".item_commands]
+usb = [
+  { text = "Only look at the USB drive. Put the right letter in place of E:", risk = "safe", command = 'powershell -NoProfile -ExecutionPolicy Bypass -File "C:\Program Files\OfficeAdminStarter\Repair-UsbDrive.ps1" -Drive E:' },
+  { text = "Repair the USB drive. Put the right letter in place of E:", risk = "danger", command = 'powershell -NoProfile -ExecutionPolicy Bypass -File "C:\Program Files\OfficeAdminStarter\Repair-UsbDrive.ps1" -Drive E: -Apply' },
+]
+
+[checks."sec.shortcut_worm".results.none]
+title = "No known signs were found"
+meaning = "No known sign of the shortcut virus, or of the coin miner that comes with it, was seen on this PC."
+
+[checks."sec.shortcut_worm".results.weak]
+title = "There is one weak sign"
+meaning = "Something is running that viruses use, but normal office software can use it too."
+why = "This alone does not prove a virus. But you should find out if you know it."
+steps = [
+  "See below which file is running.",
+  "If it belongs to software you know, press \"I know this\".",
+  "If you do not know it, scan the whole PC with the command below.",
+]
+commands = [
+  { text = "Update the virus list", risk = "safe", defender = true, command = 'powershell -NoProfile -Command "Update-MpSignature"' },
+  { text = "Scan the whole PC. The PC can be very slow for a few hours, so run it after office hours", risk = "safe", defender = true, command = 'powershell -NoProfile -Command "Start-MpScan -ScanType FullScan"' },
+  { text = "Run an offline scan (the PC will restart)", risk = "danger", defender = true, command = 'powershell -NoProfile -Command "Start-MpWDOScan"' },
+]
+confirm = "Run the scan again. The item will no longer be in the list."
+
+[checks."sec.shortcut_worm".results.found]
+title = "There are signs of the shortcut virus or a coin miner"
+meaning = "Known signs of this virus were found on this PC or on a USB drive plugged into it. This is suspicious."
+why = "It spreads to other PCs through USB drives, and uses the PC's power to make coins for someone else."
+steps = [
+  "Disconnect the PC from the office network and shared folders. MeshCentral stops working then, so do the rest at the PC itself. If that is not possible, keep shared folders closed and do not plug in any USB drive.",
+  "Look at the items marked red in the list below.",
+  "Ask the user to save their work.",
+  "Run the commands below one after another: update the list, full scan, then offline scan.",
+  "Run the scan again and look at the result.",
+  "Repair the USB drive after the PC is clean.",
+  "Change the email and bank passwords from another, clean PC.",
+]
+commands = [
+  { text = "Update the virus list", risk = "safe", defender = true, command = 'powershell -NoProfile -Command "Update-MpSignature"' },
+  { text = "Scan the whole PC. The PC can be very slow for a few hours, so run it after office hours", risk = "safe", defender = true, command = 'powershell -NoProfile -Command "Start-MpScan -ScanType FullScan"' },
+  { text = "Run an offline scan (the PC will restart)", risk = "danger", defender = true, command = 'powershell -NoProfile -Command "Start-MpWDOScan"' },
+]
+confirm = "Run the scan again. The red marks will be gone."
+warnings = [
+  "First the PC, then the USB drive. The other way round, the virus goes back onto the USB drive.",
+  "If the same item comes back after the offline scan, copy the needed files and reinstall Windows.",
+]
+
+# ---------------------------------------------------------------------------
+
+[checks."sec.startup.tasks"]
+name = "Tasks that run by themselves (Scheduled Task)"
+group = "Virus and security"
+
+[checks."sec.startup.tasks".results.none]
+title = "No known signs were found"
+meaning = "Nothing suspicious was seen starting from Task Scheduler."
+
+[checks."sec.startup.tasks".results.some]
+title = "Something unknown starts by itself"
+meaning = "Task Scheduler starts something whose maker could not be verified, or that needs a look."
+why = "This is how a virus comes back each time the PC starts. But a lot of normal software has no signature either."
+steps = [
+  "Look at the name and the file location. Ask the user of this PC.",
+  "If you know the software, press \"I know this\".",
+  "If you do not know it, turn the task off with the command beside it. If there is no command, open Task Scheduler on the PC, find the name and press Disable.",
+]
+confirm = "Run the scan again. Items you know or turned off no longer count as a problem."
+
+[checks."sec.startup.tasks".results.risky]
+title = "Something suspicious starts by itself"
+meaning = "Task Scheduler starts a hidden command, or a script in a Public or Temp folder."
+why = "Normal software rarely runs this way. Viruses often do."
+steps = [
+  "Disconnect the PC from the office network and shared folders. MeshCentral stops working then, so do the rest at the PC itself. If that is not possible, keep shared folders closed and do not plug in any USB drive.",
+  "Look at the items marked red in the list below.",
+  "Ask the user to save their work.",
+  "Run the commands below one after another: update the list, full scan, then offline scan.",
+  "Run the scan again and look at the result.",
+  "Repair the USB drive after the PC is clean.",
+  "Change the email and bank passwords from another, clean PC.",
+]
+commands = [
+  { text = "Update the virus list", risk = "safe", defender = true, command = 'powershell -NoProfile -Command "Update-MpSignature"' },
+  { text = "Scan the whole PC. The PC can be very slow for a few hours, so run it after office hours", risk = "safe", defender = true, command = 'powershell -NoProfile -Command "Start-MpScan -ScanType FullScan"' },
+  { text = "Run an offline scan (the PC will restart)", risk = "danger", defender = true, command = 'powershell -NoProfile -Command "Start-MpWDOScan"' },
+]
+confirm = "Run the scan again. The item marked red will be gone."
+warnings = ["If the same item comes back after the offline scan, copy the needed files and reinstall Windows."]
+
+# ---------------------------------------------------------------------------
+
+[checks."sec.startup.registry"]
+name = "Programs that start with Windows"
+group = "Virus and security"
+
+[checks."sec.startup.registry".results.none]
+title = "No known signs were found"
+meaning = "Nothing suspicious was seen starting from the Registry Run list."
+
+[checks."sec.startup.registry".results.some]
+title = "Something unknown starts by itself"
+meaning = "The Registry Run list starts something whose maker could not be verified, or that needs a look."
+why = "This is how a virus comes back each time the PC starts. But a lot of normal software has no signature either."
+steps = [
+  "Look at the name and the file location. Ask the user of this PC.",
+  "If you know the software, press \"I know this\".",
+  "If you do not know it, open Task Manager on the PC and go to Startup. Find the name and press Disable.",
+]
+confirm = "Run the scan again. Items you know or turned off no longer count as a problem."
+
+[checks."sec.startup.registry".results.risky]
+title = "Something suspicious starts by itself"
+meaning = "The Registry Run list starts a hidden command, or a script in a Public or Temp folder."
+why = "Normal software rarely runs this way. Viruses often do."
+steps = [
+  "Disconnect the PC from the office network and shared folders. MeshCentral stops working then, so do the rest at the PC itself. If that is not possible, keep shared folders closed and do not plug in any USB drive.",
+  "Look at the items marked red in the list below.",
+  "Ask the user to save their work.",
+  "Run the commands below one after another: update the list, full scan, then offline scan.",
+  "Run the scan again and look at the result.",
+  "Repair the USB drive after the PC is clean.",
+  "Change the email and bank passwords from another, clean PC.",
+]
+commands = [
+  { text = "Update the virus list", risk = "safe", defender = true, command = 'powershell -NoProfile -Command "Update-MpSignature"' },
+  { text = "Scan the whole PC. The PC can be very slow for a few hours, so run it after office hours", risk = "safe", defender = true, command = 'powershell -NoProfile -Command "Start-MpScan -ScanType FullScan"' },
+  { text = "Run an offline scan (the PC will restart)", risk = "danger", defender = true, command = 'powershell -NoProfile -Command "Start-MpWDOScan"' },
+]
+confirm = "Run the scan again. The item marked red will be gone."
+warnings = ["If the same item comes back after the offline scan, copy the needed files and reinstall Windows."]
+
+# ---------------------------------------------------------------------------
+
+[checks."sec.startup.folders"]
+name = "Startup folder"
+group = "Virus and security"
+
+[checks."sec.startup.folders".results.none]
+title = "No known signs were found"
+meaning = "Nothing suspicious was seen starting from the Startup folder."
+
+[checks."sec.startup.folders".results.some]
+title = "Something unknown starts by itself"
+meaning = "The Startup folder starts something whose maker could not be verified, or that needs a look."
+why = "This is how a virus comes back each time the PC starts. But a lot of normal software has no signature either."
+steps = [
+  "Look at the name and the file location. Ask the user of this PC.",
+  "If you know the software, press \"I know this\".",
+  "If you do not know it, open Task Manager on the PC, find the name under Startup and press Disable.",
+]
+confirm = "Run the scan again. Items you know or turned off no longer count as a problem."
+
+[checks."sec.startup.folders".results.risky]
+title = "Something suspicious starts by itself"
+meaning = "The Startup folder starts a hidden command, or a script in a Public or Temp folder."
+why = "Normal software rarely runs this way. Viruses often do."
+steps = [
+  "Disconnect the PC from the office network and shared folders. MeshCentral stops working then, so do the rest at the PC itself. If that is not possible, keep shared folders closed and do not plug in any USB drive.",
+  "Look at the items marked red in the list below.",
+  "Ask the user to save their work.",
+  "Run the commands below one after another: update the list, full scan, then offline scan.",
+  "Run the scan again and look at the result.",
+  "Repair the USB drive after the PC is clean.",
+  "Change the email and bank passwords from another, clean PC.",
+]
+commands = [
+  { text = "Update the virus list", risk = "safe", defender = true, command = 'powershell -NoProfile -Command "Update-MpSignature"' },
+  { text = "Scan the whole PC. The PC can be very slow for a few hours, so run it after office hours", risk = "safe", defender = true, command = 'powershell -NoProfile -Command "Start-MpScan -ScanType FullScan"' },
+  { text = "Run an offline scan (the PC will restart)", risk = "danger", defender = true, command = 'powershell -NoProfile -Command "Start-MpWDOScan"' },
+]
+confirm = "Run the scan again. The item marked red will be gone."
+warnings = ["If the same item comes back after the offline scan, copy the needed files and reinstall Windows."]
+
+# ---------------------------------------------------------------------------
+
+[checks."sec.files.scripts"]
+name = "Scripts and programs in hiding places"
+group = "Virus and security"
+
+[checks."sec.files.scripts".results.none]
+title = "No known signs were found"
+meaning = "No suspicious script or program was seen in the Public, Roaming and Temp folders."
+
+[checks."sec.files.scripts".results.some]
+title = "There are unknown scripts or programs"
+meaning = "The Public, Roaming or Temp folder holds files that are not normally there."
+why = "Viruses hide in these folders. But some installers leave files here too."
+steps = [
+  "Look at the file name and date. Think about whether something was installed at that time.",
+  "Do not double-click the file.",
+  "If you know it, press \"I know this\".",
+  "If you do not know it, scan the whole PC with the command below.",
+]
+commands = [
+  { text = "Update the virus list", risk = "safe", defender = true, command = 'powershell -NoProfile -Command "Update-MpSignature"' },
+  { text = "Scan the whole PC. The PC can be very slow for a few hours, so run it after office hours", risk = "safe", defender = true, command = 'powershell -NoProfile -Command "Start-MpScan -ScanType FullScan"' },
+  { text = "Run an offline scan (the PC will restart)", risk = "danger", defender = true, command = 'powershell -NoProfile -Command "Start-MpWDOScan"' },
+]
+confirm = "Run the scan again. The removed file will no longer be in the list."
+
+[checks."sec.files.scripts".results.started]
+title = "A file in a hiding place starts by itself"
+meaning = "A file in the Public, Roaming or Temp folder starts with Windows. This is suspicious."
+why = "This is how a virus usually stays on a PC."
+steps = [
+  "Disconnect the PC from the office network and shared folders. MeshCentral stops working then, so do the rest at the PC itself. If that is not possible, keep shared folders closed and do not plug in any USB drive.",
+  "Look at the items marked red in the list below.",
+  "Ask the user to save their work.",
+  "Run the commands below one after another: update the list, full scan, then offline scan.",
+  "Run the scan again and look at the result.",
+  "Repair the USB drive after the PC is clean.",
+  "Change the email and bank passwords from another, clean PC.",
+]
+commands = [
+  { text = "Update the virus list", risk = "safe", defender = true, command = 'powershell -NoProfile -Command "Update-MpSignature"' },
+  { text = "Scan the whole PC. The PC can be very slow for a few hours, so run it after office hours", risk = "safe", defender = true, command = 'powershell -NoProfile -Command "Start-MpScan -ScanType FullScan"' },
+  { text = "Run an offline scan (the PC will restart)", risk = "danger", defender = true, command = 'powershell -NoProfile -Command "Start-MpWDOScan"' },
+]
+confirm = "Run the scan again. The file marked red will be gone."
+warnings = ["If the same item comes back after the offline scan, copy the needed files and reinstall Windows."]
+
+# ---------------------------------------------------------------------------
+
+[checks."sec.remote_tools"]
+name = "Remote control software"
+group = "Virus and security"
+
+[checks."sec.remote_tools".item_commands]
+rdp = [
+  { text = "Turn off Remote Desktop", risk = "changes", command = 'reg add "HKLM\SYSTEM\CurrentControlSet\Control\Terminal Server" /v fDenyTSConnections /t REG_DWORD /d 1 /f', undo = 'reg add "HKLM\SYSTEM\CurrentControlSet\Control\Terminal Server" /v fDenyTSConnections /t REG_DWORD /d 0 /f' },
+]
+
+[checks."sec.remote_tools".results.none]
+title = "No unknown remote control software was found"
+meaning = "Nothing new was seen among the remote control programs we know."
+
+[checks."sec.remote_tools".results.some]
+title = "This PC can be controlled from far away"
+meaning = "With this software the PC can be used from another place."
+why = "If you did not install it, someone else may get into the PC. Scammers often use these programs."
+steps = [
+  "Find out if you or someone in the office installed it.",
+  "If it is needed, press \"I know this\".",
+  "If it is not needed, open Settings, then Apps on the PC and uninstall it.",
+]
+confirm = "Run the scan again. The removed software will no longer be in the list."
+warnings = ["Do not turn off Remote Desktop if you use it yourself to get into this PC."]
+
+# ---------------------------------------------------------------------------
+
+[checks."sec.admins"]
+name = "Who is an Administrator of this PC"
+group = "Virus and security"
+
+[checks."sec.admins".results.known]
+title = "You know every Administrator"
+meaning = "No unknown active account with full rights was found."
+
+[checks."sec.admins".results.unknown_admin]
+title = "Check the list of Administrators"
+meaning = "The accounts below have full rights on this PC. You have not marked them as known yet."
+why = "If a virus runs in an Administrator account, it can even turn Defender off."
+steps = [
+  "Press \"I know this\" beside your own admin account. If it has the same name on all PCs, choose \"On all PCs\".",
+  "If a normal user is in the list, first make sure your own separate admin account works.",
+  "Then open Settings, then Accounts, then Other users on the PC. Choose the name and use Change account type to make it a Standard User.",
+]
+confirm = "Run the scan again. The name will no longer be in the list."
+warnings = ["Never change the last admin account. Nothing on the PC could be repaired after that."]
+
+# ---------------------------------------------------------------------------
+
+[checks."sec.hardening"]
+name = "Windows security settings"
+group = "Virus and security"
+
+[checks."sec.hardening".item_commands]
+firewall = [
+  { text = "Turn on the Firewall", risk = "changes", command = 'powershell -NoProfile -Command "Set-NetFirewallProfile -All -Enabled True"', undo = 'powershell -NoProfile -Command "Set-NetFirewallProfile -All -Enabled False"' },
+]
+uac = [
+  { text = "Turn on UAC. It works after the next restart", risk = "changes", command = 'reg add "HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System" /v EnableLUA /t REG_DWORD /d 1 /f', undo = 'reg add "HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System" /v EnableLUA /t REG_DWORD /d 0 /f' },
+]
+autorun = [
+  { text = "Turn off AutoRun", risk = "changes", command = 'reg add "HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Explorer" /v NoDriveTypeAutoRun /t REG_DWORD /d 255 /f', undo = 'reg delete "HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Explorer" /v NoDriveTypeAutoRun /f' },
+]
+wsh = [
+  { text = "Turn off VBS and JS scripts. Some office software may stop working", risk = "changes", command = 'reg add "HKLM\SOFTWARE\Microsoft\Windows Script Host\Settings" /v Enabled /t REG_DWORD /d 0 /f', undo = 'reg delete "HKLM\SOFTWARE\Microsoft\Windows Script Host\Settings" /v Enabled /f' },
+]
+smb1 = [
+  { text = "Turn off SMB1. A very old printer or NAS may stop working", risk = "changes", command = 'powershell -NoProfile -Command "Set-SmbServerConfiguration -EnableSMB1Protocol $false -Force"', undo = 'powershell -NoProfile -Command "Set-SmbServerConfiguration -EnableSMB1Protocol $true -Force"' },
+]
+
+[checks."sec.hardening".results.good]
+title = "The settings we checked are fine"
+meaning = "Firewall and UAC are on, and the other settings we checked are fine or known to you."
+
+[checks."sec.hardening".results.weak]
+title = "Some settings can be stronger"
+meaning = "The most important protection is on. But changing a few settings helps against USB viruses."
+why = "The shortcut virus uses AutoRun and VBS scripts."
+steps = [
+  "Run the command beside each item marked yellow below.",
+  "Do it on one PC first and see if the office software still works.",
+  "If some software stops working, run the undo command below the command.",
+]
+confirm = "Run the scan again. The settings you fixed will be green."
+
+[checks."sec.hardening".results.off]
+title = "Firewall or UAC is off"
+meaning = "An important Windows protection is off."
+why = "Without the Firewall, attacks from the network are easier. Without UAC, a virus gets full rights without asking."
+steps = [
+  "Run the command beside the setting marked red below.",
+  "If you turn on UAC, ask the user to save their work and restart the PC.",
+  "Run the scan again and look at the result.",
+]
+confirm = "The setting will be green in the new report."
+warnings = ["If it turns itself off again, that is suspicious."]
+
+# ---------------------------------------------------------------------------
+
+[checks."sys.disk_space"]
+name = "Free disk space"
+group = "Common problems"
+
+[checks."sys.disk_space".results.ok]
+title = "There is enough disk space"
+meaning = "Every drive has enough free space to work."
+
+[checks."sys.disk_space".results.low]
+title = "Disk space is getting low"
+meaning = "At least one drive has little free space."
+why = "With little space the PC gets slow, and Windows Update can get stuck."
+steps = [
+  "Ask the user to look in the Downloads folder and the Recycle Bin, and to delete files they do not need.",
+  "Open Settings, then System, then Storage on the PC. It shows what takes the most space.",
+  "Go to Temporary files there and delete them. If Downloads is ticked, untick it first.",
+]
+commands = [
+  { text = "See the free space of each drive", risk = "safe", command = 'powershell -NoProfile -Command "Get-Volume | Format-Table DriveLetter, FileSystemLabel, SizeRemaining, Size"' },
+]
+confirm = "Run the scan again. It turns green when 15% or more is free."
+
+[checks."sys.disk_space".results.full]
+title = "The disk is almost full"
+meaning = "At least one drive has almost no free space."
+why = "Files may not save. Windows Update and Defender updates can get stuck too."
+steps = [
+  "Ask the user to save their current work on another drive or a shared folder.",
+  "Empty the Recycle Bin. First check that nothing in it is needed.",
+  "Open Settings, then System, then Storage on the PC. It shows what takes the most space.",
+  "Go to Temporary files there and delete them. If Downloads is ticked, untick it first.",
+  "Move large videos or old files to another disk.",
+]
+commands = [
+  { text = "See the free space of each drive", risk = "safe", command = 'powershell -NoProfile -Command "Get-Volume | Format-Table DriveLetter, FileSystemLabel, SizeRemaining, Size"' },
+]
+confirm = "Run the scan again. The red mark will be gone."
+warnings = ["Do not delete anything by hand from the Windows or Program Files folder."]

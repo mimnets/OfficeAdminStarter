@@ -1,0 +1,5 @@
+<form method="post" action="/lang" class="lang">
+  <input type="hidden" name="back" value="{{ crate::lang::back() }}">
+  <button name="lang" value="bn" lang="bn" class="quiet" aria-pressed="{{ !crate::lang::en() }}">বাংলা</button>
+  <button name="lang" value="en" lang="en" class="quiet" aria-pressed="{{ crate::lang::en() }}">English</button>
+</form>

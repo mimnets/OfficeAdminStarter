@@ -1,26 +1,26 @@
 {% extends "base.html" %}
-{% block title %}{% if setup %}প্রথম সেটআপ{% else %}লগইন{% endif %}{% endblock %}
+{% block title %}{% if setup %}{{ crate::t("প্রথম সেটআপ", "First setup") }}{% else %}{{ crate::t("লগইন", "Log in") }}{% endif %}{% endblock %}
 {% block main %}
 <section class="panel narrow">
   <p class="brand">OfficeAdminStarter</p>
   {% if setup %}
-  <h1>প্রথম সেটআপ</h1>
-  <p>সার্ভার ইনস্টলের শেষে একটি <strong>SETUP CODE</strong> দেখানো হয়েছে। সেটি এখানে লিখুন, আর নিজের জন্য একটি পাসওয়ার্ড ঠিক করুন।</p>
+  <h1>{{ crate::t("প্রথম সেটআপ", "First setup") }}</h1>
+  <p>{% if crate::en() %}The server install ended with a <strong>SETUP CODE</strong>. Type it here and choose a password for yourself.{% else %}সার্ভার ইনস্টলের শেষে একটি <strong>SETUP CODE</strong> দেখানো হয়েছে। সেটি এখানে লিখুন, আর নিজের জন্য একটি পাসওয়ার্ড ঠিক করুন।{% endif %}</p>
   {% else %}
-  <h1>লগইন</h1>
+  <h1>{{ crate::t("লগইন", "Log in") }}</h1>
   {% endif %}
   {% if !error.is_empty() %}<p class="notice critical" role="alert">{{ error }}</p>{% endif %}
   {% if setup %}
   <form method="post" action="/setup" class="stack">
     <label>SETUP CODE <input name="code" required autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX-XXXX"></label>
-    <label>নতুন পাসওয়ার্ড (অন্তত ১০ অক্ষর) <input type="password" name="password" required minlength="10" autocomplete="new-password"></label>
-    <label>পাসওয়ার্ডটি আবার লিখুন <input type="password" name="again" required minlength="10" autocomplete="new-password"></label>
-    <button>সেভ করে ঢুকুন</button>
+    <label>{{ crate::t("নতুন পাসওয়ার্ড (অন্তত ১০ অক্ষর)", "New password (at least 10 characters)") }} <input type="password" name="password" required minlength="10" autocomplete="new-password"></label>
+    <label>{{ crate::t("পাসওয়ার্ডটি আবার লিখুন", "Type the password again") }} <input type="password" name="again" required minlength="10" autocomplete="new-password"></label>
+    <button>{{ crate::t("সেভ করে ঢুকুন", "Save and enter") }}</button>
   </form>
   {% else %}
   <form method="post" action="/login" class="stack">
-    <label>পাসওয়ার্ড <input type="password" name="password" required autofocus autocomplete="current-password"></label>
-    <button>ঢুকুন</button>
+    <label>{{ crate::t("পাসওয়ার্ড", "Password") }} <input type="password" name="password" required autofocus autocomplete="current-password"></label>
+    <button>{{ crate::t("ঢুকুন", "Enter") }}</button>
   </form>
   {% endif %}
 </section>

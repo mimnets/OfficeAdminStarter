@@ -7,7 +7,7 @@
 $native = Get-NativePowerShell
 if ($native) { & $native -NoProfile -ExecutionPolicy Bypass -File $PSCommandPath; exit $LASTEXITCODE }
 
-$CollectorVersion = '0.2.0'
+$CollectorVersion = '0.3.0'
 # Check id and the longest time it may take, in seconds.
 $Checks = @(
     @('sec.defender.realtime', 45),

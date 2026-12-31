@@ -47,7 +47,7 @@ steps = [
 commands = [
   { text = "সুরক্ষা চালু করুন", risk = "changes", defender = true, command = 'powershell -NoProfile -Command "Set-MpPreference -DisableRealtimeMonitoring $false"', undo = 'powershell -NoProfile -Command "Set-MpPreference -DisableRealtimeMonitoring $true"' },
   { text = "ভাইরাসের তালিকা নতুন করুন", risk = "safe", defender = true, command = 'powershell -NoProfile -Command "Update-MpSignature"' },
-  { text = "পুরো পিসি স্ক্যান করুন", risk = "safe", defender = true, command = 'powershell -NoProfile -Command "Start-MpScan -ScanType FullScan"' },
+  { text = "পুরো পিসি স্ক্যান করুন। কয়েক ঘণ্টা পিসি খুব ধীর থাকতে পারে, তাই অফিস ছুটির পরে চালান", risk = "safe", defender = true, command = 'powershell -NoProfile -Command "Start-MpScan -ScanType FullScan"' },
 ]
 confirm = "নতুন রিপোর্টে লেখা থাকবে \"Defender চালু আছে\"।"
 warnings = ["চালু করার পর সুরক্ষা আবার নিজে নিজে বন্ধ হলে সেটি সন্দেহজনক। তখন পিসিটি নেটওয়ার্ক থেকে আলাদা করুন।"]
@@ -73,7 +73,7 @@ steps = [
 ]
 commands = [
   { text = "হুমকির বিস্তারিত দেখুন", risk = "safe", defender = true, command = 'powershell -NoProfile -Command "Get-MpThreat | Format-List ThreatName, IsActive, DidThreatExecute"' },
-  { text = "পুরো পিসি স্ক্যান করুন", risk = "safe", defender = true, command = 'powershell -NoProfile -Command "Start-MpScan -ScanType FullScan"' },
+  { text = "পুরো পিসি স্ক্যান করুন। কয়েক ঘণ্টা পিসি খুব ধীর থাকতে পারে, তাই অফিস ছুটির পরে চালান", risk = "safe", defender = true, command = 'powershell -NoProfile -Command "Start-MpScan -ScanType FullScan"' },
 ]
 confirm = "স্ক্যান শেষে নতুন রিপোর্টে নতুন কোনো তারিখ যোগ হবে না। পুরোনোটি ৩০ দিন পর নিজে থেকেই চলে যাবে।"
 
@@ -90,7 +90,7 @@ steps = [
 ]
 commands = [
   { text = "ভাইরাসের তালিকা নতুন করুন", risk = "safe", defender = true, command = 'powershell -NoProfile -Command "Update-MpSignature"' },
-  { text = "পুরো পিসি স্ক্যান করুন", risk = "safe", defender = true, command = 'powershell -NoProfile -Command "Start-MpScan -ScanType FullScan"' },
+  { text = "পুরো পিসি স্ক্যান করুন। কয়েক ঘণ্টা পিসি খুব ধীর থাকতে পারে, তাই অফিস ছুটির পরে চালান", risk = "safe", defender = true, command = 'powershell -NoProfile -Command "Start-MpScan -ScanType FullScan"' },
   { text = "Offline scan (পিসি রিস্টার্ট হবে)", risk = "danger", defender = true, command = 'powershell -NoProfile -Command "Start-MpWDOScan"' },
 ]
 confirm = "আবার স্ক্যান চালান। একই ফাইলের নাম আর লাল দেখাবে না।"
@@ -110,7 +110,7 @@ steps = [
 ]
 commands = [
   { text = "হুমকির বিস্তারিত দেখুন", risk = "safe", defender = true, command = 'powershell -NoProfile -Command "Get-MpThreat | Format-List ThreatName, IsActive, DidThreatExecute"' },
-  { text = "পুরো পিসি স্ক্যান করুন", risk = "safe", defender = true, command = 'powershell -NoProfile -Command "Start-MpScan -ScanType FullScan"' },
+  { text = "পুরো পিসি স্ক্যান করুন। কয়েক ঘণ্টা পিসি খুব ধীর থাকতে পারে, তাই অফিস ছুটির পরে চালান", risk = "safe", defender = true, command = 'powershell -NoProfile -Command "Start-MpScan -ScanType FullScan"' },
   { text = "Offline scan (পিসি রিস্টার্ট হবে)", risk = "danger", defender = true, command = 'powershell -NoProfile -Command "Start-MpWDOScan"' },
 ]
 confirm = "আবার স্ক্যান চালান। \"এখনো সক্রিয়\" লেখাটি আর থাকবে না।"
@@ -130,7 +130,7 @@ steps = [
 ]
 commands = [
   { text = "হুমকির বিস্তারিত দেখুন", risk = "safe", defender = true, command = 'powershell -NoProfile -Command "Get-MpThreat | Format-List ThreatName, IsActive, DidThreatExecute"' },
-  { text = "পুরো পিসি স্ক্যান করুন", risk = "safe", defender = true, command = 'powershell -NoProfile -Command "Start-MpScan -ScanType FullScan"' },
+  { text = "পুরো পিসি স্ক্যান করুন। কয়েক ঘণ্টা পিসি খুব ধীর থাকতে পারে, তাই অফিস ছুটির পরে চালান", risk = "safe", defender = true, command = 'powershell -NoProfile -Command "Start-MpScan -ScanType FullScan"' },
   { text = "Offline scan (পিসি রিস্টার্ট হবে)", risk = "danger", defender = true, command = 'powershell -NoProfile -Command "Start-MpWDOScan"' },
 ]
 confirm = "আবার স্ক্যান চালান। \"এখনো সক্রিয়\" লেখা থাকলে কাজ শেষ হয়নি। \"চালু হয়েছিল\" লেখাটি Defender-এর পুরোনো হিসাব, তাই কিছুদিন থাকতে পারে।"
@@ -157,7 +157,7 @@ steps = [
   "তারপর নিচের কমান্ডে পুরো পিসি স্ক্যান করুন।",
 ]
 commands = [
-  { text = "পুরো পিসি স্ক্যান করুন", risk = "safe", defender = true, command = 'powershell -NoProfile -Command "Start-MpScan -ScanType FullScan"' },
+  { text = "পুরো পিসি স্ক্যান করুন। কয়েক ঘণ্টা পিসি খুব ধীর থাকতে পারে, তাই অফিস ছুটির পরে চালান", risk = "safe", defender = true, command = 'powershell -NoProfile -Command "Start-MpScan -ScanType FullScan"' },
 ]
 confirm = "আবার স্ক্যান চালান। সরানো জায়গাটি তালিকায় আর থাকবে না।"
 
@@ -174,7 +174,7 @@ steps = [
 ]
 commands = [
   { text = "ভাইরাসের তালিকা নতুন করুন", risk = "safe", defender = true, command = 'powershell -NoProfile -Command "Update-MpSignature"' },
-  { text = "পুরো পিসি স্ক্যান করুন", risk = "safe", defender = true, command = 'powershell -NoProfile -Command "Start-MpScan -ScanType FullScan"' },
+  { text = "পুরো পিসি স্ক্যান করুন। কয়েক ঘণ্টা পিসি খুব ধীর থাকতে পারে, তাই অফিস ছুটির পরে চালান", risk = "safe", defender = true, command = 'powershell -NoProfile -Command "Start-MpScan -ScanType FullScan"' },
 ]
 confirm = "আবার স্ক্যান চালান। সরানো জায়গাগুলো তালিকায় আর থাকবে না।"
 warnings = ["সরানোর পর একই জায়গা আবার ফিরে এলে কোনো প্রোগ্রাম এটি বসাচ্ছে। তখন পিসিটি নেটওয়ার্ক থেকে আলাদা করে Offline scan দিন।"]
@@ -244,7 +244,7 @@ steps = [
 ]
 commands = [
   { text = "ভাইরাসের তালিকা নতুন করুন", risk = "safe", defender = true, command = 'powershell -NoProfile -Command "Update-MpSignature"' },
-  { text = "পুরো পিসি স্ক্যান করুন", risk = "safe", defender = true, command = 'powershell -NoProfile -Command "Start-MpScan -ScanType FullScan"' },
+  { text = "পুরো পিসি স্ক্যান করুন। কয়েক ঘণ্টা পিসি খুব ধীর থাকতে পারে, তাই অফিস ছুটির পরে চালান", risk = "safe", defender = true, command = 'powershell -NoProfile -Command "Start-MpScan -ScanType FullScan"' },
   { text = "Offline scan দিন (পিসি রিস্টার্ট হবে)", risk = "danger", defender = true, command = 'powershell -NoProfile -Command "Start-MpWDOScan"' },
 ]
 confirm = "আবার স্ক্যান চালান। জিনিসটি তালিকায় আর থাকবে না।"
@@ -264,7 +264,7 @@ steps = [
 ]
 commands = [
   { text = "ভাইরাসের তালিকা নতুন করুন", risk = "safe", defender = true, command = 'powershell -NoProfile -Command "Update-MpSignature"' },
-  { text = "পুরো পিসি স্ক্যান করুন", risk = "safe", defender = true, command = 'powershell -NoProfile -Command "Start-MpScan -ScanType FullScan"' },
+  { text = "পুরো পিসি স্ক্যান করুন। কয়েক ঘণ্টা পিসি খুব ধীর থাকতে পারে, তাই অফিস ছুটির পরে চালান", risk = "safe", defender = true, command = 'powershell -NoProfile -Command "Start-MpScan -ScanType FullScan"' },
   { text = "Offline scan দিন (পিসি রিস্টার্ট হবে)", risk = "danger", defender = true, command = 'powershell -NoProfile -Command "Start-MpWDOScan"' },
 ]
 confirm = "আবার স্ক্যান চালান। লাল চিহ্নগুলো আর থাকবে না।"
@@ -309,7 +309,7 @@ steps = [
 ]
 commands = [
   { text = "ভাইরাসের তালিকা নতুন করুন", risk = "safe", defender = true, command = 'powershell -NoProfile -Command "Update-MpSignature"' },
-  { text = "পুরো পিসি স্ক্যান করুন", risk = "safe", defender = true, command = 'powershell -NoProfile -Command "Start-MpScan -ScanType FullScan"' },
+  { text = "পুরো পিসি স্ক্যান করুন। কয়েক ঘণ্টা পিসি খুব ধীর থাকতে পারে, তাই অফিস ছুটির পরে চালান", risk = "safe", defender = true, command = 'powershell -NoProfile -Command "Start-MpScan -ScanType FullScan"' },
   { text = "Offline scan দিন (পিসি রিস্টার্ট হবে)", risk = "danger", defender = true, command = 'powershell -NoProfile -Command "Start-MpWDOScan"' },
 ]
 confirm = "আবার স্ক্যান চালান। লাল চিহ্ন দেওয়া জিনিসটি আর থাকবে না।"
@@ -351,7 +351,7 @@ steps = [
 ]
 commands = [
   { text = "ভাইরাসের তালিকা নতুন করুন", risk = "safe", defender = true, command = 'powershell -NoProfile -Command "Update-MpSignature"' },
-  { text = "পুরো পিসি স্ক্যান করুন", risk = "safe", defender = true, command = 'powershell -NoProfile -Command "Start-MpScan -ScanType FullScan"' },
+  { text = "পুরো পিসি স্ক্যান করুন। কয়েক ঘণ্টা পিসি খুব ধীর থাকতে পারে, তাই অফিস ছুটির পরে চালান", risk = "safe", defender = true, command = 'powershell -NoProfile -Command "Start-MpScan -ScanType FullScan"' },
   { text = "Offline scan দিন (পিসি রিস্টার্ট হবে)", risk = "danger", defender = true, command = 'powershell -NoProfile -Command "Start-MpWDOScan"' },
 ]
 confirm = "আবার স্ক্যান চালান। লাল চিহ্ন দেওয়া জিনিসটি আর থাকবে না।"
@@ -393,7 +393,7 @@ steps = [
 ]
 commands = [
   { text = "ভাইরাসের তালিকা নতুন করুন", risk = "safe", defender = true, command = 'powershell -NoProfile -Command "Update-MpSignature"' },
-  { text = "পুরো পিসি স্ক্যান করুন", risk = "safe", defender = true, command = 'powershell -NoProfile -Command "Start-MpScan -ScanType FullScan"' },
+  { text = "পুরো পিসি স্ক্যান করুন। কয়েক ঘণ্টা পিসি খুব ধীর থাকতে পারে, তাই অফিস ছুটির পরে চালান", risk = "safe", defender = true, command = 'powershell -NoProfile -Command "Start-MpScan -ScanType FullScan"' },
   { text = "Offline scan দিন (পিসি রিস্টার্ট হবে)", risk = "danger", defender = true, command = 'powershell -NoProfile -Command "Start-MpWDOScan"' },
 ]
 confirm = "আবার স্ক্যান চালান। লাল চিহ্ন দেওয়া জিনিসটি আর থাকবে না।"
@@ -421,7 +421,7 @@ steps = [
 ]
 commands = [
   { text = "ভাইরাসের তালিকা নতুন করুন", risk = "safe", defender = true, command = 'powershell -NoProfile -Command "Update-MpSignature"' },
-  { text = "পুরো পিসি স্ক্যান করুন", risk = "safe", defender = true, command = 'powershell -NoProfile -Command "Start-MpScan -ScanType FullScan"' },
+  { text = "পুরো পিসি স্ক্যান করুন। কয়েক ঘণ্টা পিসি খুব ধীর থাকতে পারে, তাই অফিস ছুটির পরে চালান", risk = "safe", defender = true, command = 'powershell -NoProfile -Command "Start-MpScan -ScanType FullScan"' },
   { text = "Offline scan দিন (পিসি রিস্টার্ট হবে)", risk = "danger", defender = true, command = 'powershell -NoProfile -Command "Start-MpWDOScan"' },
 ]
 confirm = "আবার স্ক্যান চালান। সরানো ফাইল তালিকায় আর থাকবে না।"
@@ -441,7 +441,7 @@ steps = [
 ]
 commands = [
   { text = "ভাইরাসের তালিকা নতুন করুন", risk = "safe", defender = true, command = 'powershell -NoProfile -Command "Update-MpSignature"' },
-  { text = "পুরো পিসি স্ক্যান করুন", risk = "safe", defender = true, command = 'powershell -NoProfile -Command "Start-MpScan -ScanType FullScan"' },
+  { text = "পুরো পিসি স্ক্যান করুন। কয়েক ঘণ্টা পিসি খুব ধীর থাকতে পারে, তাই অফিস ছুটির পরে চালান", risk = "safe", defender = true, command = 'powershell -NoProfile -Command "Start-MpScan -ScanType FullScan"' },
   { text = "Offline scan দিন (পিসি রিস্টার্ট হবে)", risk = "danger", defender = true, command = 'powershell -NoProfile -Command "Start-MpWDOScan"' },
 ]
 confirm = "আবার স্ক্যান চালান। লাল চিহ্ন দেওয়া ফাইলটি আর থাকবে না।"

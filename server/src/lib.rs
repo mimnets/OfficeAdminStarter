@@ -6,10 +6,14 @@ pub mod config;
 pub mod crypto;
 pub mod fmt;
 pub mod guides;
+pub mod lang;
 pub mod report;
 pub mod rules;
 pub mod store;
 pub mod ui;
+
+/// Short names for the templates.
+pub use lang::{en, t};
 
 use std::{
     net::{IpAddr, SocketAddr},
@@ -53,6 +57,7 @@ pub fn router(app: App) -> Router {
         .route("/setup", get(ui::setup_form).post(ui::setup))
         .route("/login", get(ui::login_form).post(ui::login))
         .route("/logout", post(ui::logout))
+        .route("/lang", post(ui::set_lang))
         .route("/pc/{id}", get(ui::pc_page))
         .route("/pc/{id}/label", post(ui::set_label))
         .route("/pc/{id}/revoke", post(ui::revoke))
@@ -93,7 +98,15 @@ async fn guard(
             return StatusCode::FORBIDDEN.into_response();
         }
     }
-    let mut res = next.run(req).await;
+    let language = lang::Lang::from_code(auth::named_cookie(req.headers(), lang::COOKIE));
+    // After a form the address may not be a page, so the language buttons go to a page that is.
+    let back = match (req.method(), req.uri().path()) {
+        (&Method::GET, _) => req.uri().path_and_query().map_or("/", |p| p.as_str()),
+        (_, path @ ("/login" | "/setup")) => path,
+        _ => "/",
+    };
+    let back = back.to_string();
+    let mut res = lang::scope(language, back, next.run(req)).await;
     let h = res.headers_mut();
     let mut set = |k: header::HeaderName, v: &'static str| {
         h.insert(k, HeaderValue::from_static(v));

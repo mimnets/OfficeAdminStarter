@@ -1,8 +1,10 @@
-//! All Bangla guide text comes from content/guides.bn.toml.
+//! All guide text comes from content/guides.bn.toml and its English copy, guides.en.toml.
 
 use std::collections::HashMap;
 
 use serde::Deserialize;
+
+use crate::lang::{self, t};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -55,9 +57,16 @@ struct CheckText {
     results: HashMap<String, Guide>,
 }
 
+/// Both languages. The methods answer in the language of the page being made.
+#[derive(Debug)]
+pub struct Guides {
+    bn: Book,
+    en: Book,
+}
+
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct Guides {
+struct Book {
     /// Used for every check that could not be done.
     unknown: Guide,
     /// Used for a check this server does not know yet.
@@ -67,30 +76,39 @@ pub struct Guides {
 
 impl Guides {
     pub fn load() -> Self {
-        toml::from_str(include_str!("../content/guides.bn.toml")).expect("guides.bn.toml is tested at build time")
+        let read = |text| toml::from_str(text).expect("the guides are tested before every release");
+        Self { bn: read(include_str!("../content/guides.bn.toml")), en: read(include_str!("../content/guides.en.toml")) }
+    }
+
+    fn book(&self) -> &Book {
+        if lang::en() { &self.en } else { &self.bn }
     }
 
     pub fn get(&self, check_id: &str, variant: &str) -> &Guide {
-        self.checks.get(check_id).and_then(|c| c.results.get(variant)).unwrap_or(match variant {
-            "new" => &self.new,
-            _ => &self.unknown,
+        self.book().checks.get(check_id).and_then(|c| c.results.get(variant)).unwrap_or(match variant {
+            "new" => &self.book().new,
+            _ => &self.book().unknown,
         })
     }
 
     pub fn name<'a>(&'a self, check_id: &'a str) -> &'a str {
-        self.checks.get(check_id).map_or(check_id, |c| &c.name)
+        self.book().checks.get(check_id).map_or(check_id, |c| &c.name)
     }
 
     pub fn group(&self, check_id: &str) -> &str {
-        self.checks.get(check_id).map_or("অন্যান্য", |c| &c.group)
+        self.book().checks.get(check_id).map_or(t("অন্যান্য", "Other"), |c| &c.group)
     }
 
     pub fn item_commands(&self, check_id: &str, kind: &str) -> &[Command] {
-        self.checks.get(check_id).and_then(|c| c.item_commands.get(kind)).map_or(&[], Vec::as_slice)
+        self.book().checks.get(check_id).and_then(|c| c.item_commands.get(kind)).map_or(&[], Vec::as_slice)
     }
 
-    /// Every fixed command, for the tests.
-    pub fn commands(&self) -> impl Iterator<Item = &Command> {
+}
+
+impl Book {
+    /// Every fixed command.
+    #[cfg(test)]
+    fn commands(&self) -> impl Iterator<Item = &Command> {
         self.checks
             .values()
             .flat_map(|c| c.results.values())
@@ -106,7 +124,7 @@ mod tests {
 
     #[test]
     fn every_result_has_a_guide() {
-        let g = Guides::load();
+        let g = Guides::load().bn;
         for (id, variants) in [
             ("sec.defender.realtime", vec!["on", "off", "other"]),
             ("sec.defender.threats", vec!["none", "blocked", "failed", "active", "executed"]),
@@ -133,7 +151,7 @@ mod tests {
 
     #[test]
     fn commands_are_one_ascii_line_with_an_undo() {
-        let g = Guides::load();
+        let g = Guides::load().bn;
         assert!(g.commands().count() > 0);
         for c in g.commands() {
             for line in std::iter::once(&c.command).chain(&c.undo) {
@@ -157,8 +175,42 @@ mod tests {
     #[test]
     fn wording_rules() {
         let text = include_str!("../content/guides.bn.toml");
+        let english = include_str!("../content/guides.en.toml").to_lowercase();
+        for banned in ["no virus", "virus-free", "definitely"] {
+            assert!(!english.contains(banned), "{banned}");
+        }
         for banned in ["ভাইরাস নেই", "নিশ্চিত ভাইরাস"] {
             assert!(!text.contains(banned), "{banned}");
         }
+    }
+
+    /// The two files may differ only in words, never in commands or structure.
+    #[test]
+    fn both_languages_match() {
+        fn same(place: &str, a: &[Command], b: &[Command]) {
+            let bare = |c: &Command| (c.risk, c.command.clone(), c.undo.clone(), c.defender);
+            assert_eq!(a.iter().map(bare).collect::<Vec<_>>(), b.iter().map(bare).collect::<Vec<_>>(), "{place}");
+        }
+        fn compare(place: &str, a: &Guide, b: &Guide) {
+            same(place, &a.commands, &b.commands);
+            let shape = |g: &Guide| (g.steps.len(), g.warnings.len(), g.why.is_empty(), g.confirm.is_empty());
+            assert_eq!(shape(a), shape(b), "{place}");
+        }
+        let Guides { bn, en } = Guides::load();
+        compare("unknown", &bn.unknown, &en.unknown);
+        compare("new", &bn.new, &en.new);
+        assert_eq!(bn.checks.len(), en.checks.len());
+        for (id, a) in &bn.checks {
+            let b = &en.checks[id];
+            assert_eq!((a.results.len(), a.item_commands.len()), (b.results.len(), b.item_commands.len()), "{id}");
+            for (variant, guide) in &a.results {
+                compare(&format!("{id} / {variant}"), guide, &b.results[variant]);
+            }
+            for (kind, commands) in &a.item_commands {
+                same(&format!("{id} / {kind}"), commands, &b.item_commands[kind]);
+            }
+        }
+        let bangla = |c: char| ('\u{0980}'..='\u{09FF}').contains(&c);
+        assert!(!include_str!("../content/guides.en.toml").contains(bangla));
     }
 }

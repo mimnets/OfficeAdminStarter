@@ -7,9 +7,11 @@ mod security;
 use crate::{
     approvals::Approvals,
     config::Thresholds,
-    fmt::{bn, date_time, parse_utc},
+    fmt::{date_time, num, parse_utc},
     guides::{Command, Risk},
+    lang::t,
     report::{Report, State},
+    tf,
 };
 
 /// From best to worst, so `max` gives the overall status.
@@ -135,14 +137,14 @@ pub fn evaluate(report: &Report, ctx: &Ctx) -> Evaluation {
             Some((variant, severity, items)) => Finding { check_id: id.to_string(), variant, severity, items },
             None => {
                 let why = match check {
-                    None => "রিপোর্টে এই পরীক্ষাটি নেই".to_string(),
+                    None => t("রিপোর্টে এই পরীক্ষাটি নেই", "This check is not in the report").to_string(),
                     Some(c) => match c.state {
-                        State::Timeout => "সময় শেষ হয়ে গেছে".to_string(),
-                        State::NotApplicable => "পিসি বলেছে, এটি এখানে প্রযোজ্য নয়".to_string(),
-                        State::Ran => "তথ্য অসম্পূর্ণ ছিল".to_string(),
+                        State::Timeout => t("সময় শেষ হয়ে গেছে", "It took too long").to_string(),
+                        State::NotApplicable => t("পিসি বলেছে, এটি এখানে প্রযোজ্য নয়", "The PC says this does not apply here").to_string(),
+                        State::Ran => t("তথ্য অসম্পূর্ণ ছিল", "The facts were incomplete").to_string(),
                         State::Failed => match &c.error {
-                            Some(e) => format!("পিসির বার্তা: {e}"),
-                            None => "পরীক্ষা চলেনি".to_string(),
+                            Some(e) => tf!("পিসির বার্তা: {e}", "Message from the PC: {e}"),
+                            None => t("পরীক্ষা চলেনি", "The check did not run").to_string(),
                         },
                     },
                 };
@@ -161,7 +163,7 @@ pub fn evaluate(report: &Report, ctx: &Ctx) -> Evaluation {
                 check_id: c.id.clone(),
                 variant: "new",
                 severity: Severity::Unknown,
-                items: vec![Item::new(Severity::Unknown, format!("পরীক্ষার নাম: {}", c.id))],
+                items: vec![Item::new(Severity::Unknown, tf!("পরীক্ষার নাম: {}", "Name of the check: {}", c.id))],
             });
         }
     }
@@ -204,7 +206,7 @@ fn realtime(f: &Value, _: &Ctx) -> RuleResult {
         return Some(("on", Severity::Fine, vec![]));
     }
     if let Some(name) = active_antivirus(f) {
-        return Some(("other", Severity::Fine, vec![Item::new(Severity::Fine, format!("চালু আছে: {name}"))]));
+        return Some(("other", Severity::Fine, vec![Item::new(Severity::Fine, tf!("চালু আছে: {name}", "Active: {name}"))]));
     }
     // Defender gave no answer although its service runs: we do not know, so we do not guess.
     if !available && f["service"] == "Running" {
@@ -225,23 +227,23 @@ fn realtime(f: &Value, _: &Ctx) -> RuleResult {
 fn threats(f: &Value, ctx: &Ctx) -> RuleResult {
     let threats = f["threats"].as_array()?;
     let detections = f["detections"].as_array()?;
-    let name = |v: &Value| v["name"].as_str().filter(|s| !s.is_empty()).unwrap_or("নাম জানা যায়নি").to_string();
+    let name = |v: &Value| v["name"].as_str().filter(|s| !s.is_empty()).unwrap_or(t("নাম জানা যায়নি", "unknown name")).to_string();
     let mut items = vec![];
     let (mut active, mut executed, mut failed) = (false, false, false);
 
-    for t in threats {
+    for threat in threats {
         // A missing value is not "no".
-        let is_active = t["active"].as_bool()?;
-        let did_run = t["executed"].as_bool()?;
+        let is_active = threat["active"].as_bool()?;
+        let did_run = threat["executed"].as_bool()?;
         active |= is_active;
         executed |= did_run;
         let state = match (is_active, did_run) {
-            (true, true) => "এখনো সক্রিয়, আর চালু হয়েছিল",
-            (true, false) => "এখনো সক্রিয়",
-            (false, true) => "চালু হয়েছিল",
+            (true, true) => t("এখনো সক্রিয়, আর চালু হয়েছিল", "still active, and it had run"),
+            (true, false) => t("এখনো সক্রিয়", "still active"),
+            (false, true) => t("চালু হয়েছিল", "it had run"),
             (false, false) => continue,
         };
-        items.push(Item::new(Severity::Critical, format!("{}: {state}", name(t))));
+        items.push(Item::new(Severity::Critical, format!("{}: {state}", name(threat))));
     }
 
     // Newest first, so only the last action on the same threat and files counts.
@@ -260,21 +262,21 @@ fn threats(f: &Value, ctx: &Ctx) -> RuleResult {
             continue;
         }
         failed |= !ok;
-        let when = time.map_or("সময় জানা যায়নি".into(), |t| date_time(t, ctx.utc_offset_minutes));
+        let when = time.map_or(t("সময় জানা যায়নি", "unknown time").into(), |t| date_time(t, ctx.utc_offset_minutes));
         let files: Vec<&str> =
             d["resources"].as_array().into_iter().flatten().filter_map(Value::as_str).take(3).collect();
         let (severity, result) = if ok {
-            (Severity::Warning, "আটকানো হয়েছে")
+            (Severity::Warning, t("আটকানো হয়েছে", "blocked"))
         } else {
-            (Severity::Critical, "Defender সরাতে পারেনি")
+            (Severity::Critical, t("Defender সরাতে পারেনি", "Defender could not remove it"))
         };
-        items.push(Item::new(severity, format!("{when}: {}, {result}। {}", name(d), files.join("; "))));
+        items.push(Item::new(severity, tf!("{when}: {}, {result}। {}", "{when}: {}, {result}. {}", name(d), files.join("; "))));
     }
     items.sort_by_key(|i| std::cmp::Reverse(i.severity));
     let more = items.len().saturating_sub(20);
     items.truncate(20);
     if more > 0 {
-        items.push(Item::new(Severity::Warning, format!("আরও {}টি আছে", bn(more))));
+        items.push(Item::new(Severity::Warning, tf!("আরও {}টি আছে", "{} more", num(more))));
     }
     Some(match (executed, active, failed, items.is_empty()) {
         (true, ..) => ("executed", Severity::Critical, items),
@@ -290,9 +292,9 @@ fn threats(f: &Value, ctx: &Ctx) -> RuleResult {
 fn exclusions(f: &Value, ctx: &Ctx) -> RuleResult {
     let mut items = vec![];
     for (key, parameter, label, judge) in [
-        ("paths", "ExclusionPath", "ফোল্ডার বা ফাইল", risky_path as fn(&str) -> bool),
-        ("processes", "ExclusionProcess", "প্রোগ্রাম", risky_process),
-        ("extensions", "ExclusionExtension", "ফাইলের ধরন", risky_extension),
+        ("paths", "ExclusionPath", t("ফোল্ডার বা ফাইল", "Folder or file"), risky_path as fn(&str) -> bool),
+        ("processes", "ExclusionProcess", t("প্রোগ্রাম", "Program"), risky_process),
+        ("extensions", "ExclusionExtension", t("ফাইলের ধরন", "File type"), risky_extension),
     ] {
         for v in f[key].as_array()? {
             let v = v.as_str()?;
@@ -300,7 +302,7 @@ fn exclusions(f: &Value, ctx: &Ctx) -> RuleResult {
             let mut item = Item::new(severity, format!("{label}: {v}"));
             if safe_in_command(v) {
                 item.command = Some(Command {
-                    text: "এই বাদ দেওয়া জায়গাটি তালিকা থেকে সরান".into(),
+                    text: t("এই বাদ দেওয়া জায়গাটি তালিকা থেকে সরান", "Remove this place from the exclusions").into(),
                     risk: Risk::Changes,
                     command: format!("powershell -NoProfile -Command \"Remove-MpPreference -{parameter} '{v}'\""),
                     undo: Some(format!("powershell -NoProfile -Command \"Add-MpPreference -{parameter} '{v}'\"")),
@@ -408,7 +410,7 @@ fn disk_space(f: &Value, ctx: &Ctx) -> RuleResult {
         };
         items.push(Item::new(
             severity,
-            format!("{letter} ড্রাইভে {} GB খালি, মোট {} GB ({}%)", bn(format!("{:.1}", free / GB)), bn(format!("{:.0}", total / GB)), bn(format!("{percent:.0}"))),
+            tf!("{letter} ড্রাইভে {} GB খালি, মোট {} GB ({}%)", "{letter} has {} GB free of {} GB ({}%)", num(format!("{:.1}", free / GB)), num(format!("{:.0}", total / GB)), num(format!("{percent:.0}"))),
         ));
     }
     items.sort_by_key(|i| std::cmp::Reverse(i.severity));

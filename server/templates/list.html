@@ -1,25 +1,25 @@
 {% extends "base.html" %}
-{% block title %}সব পিসি{% endblock %}
+{% block title %}{{ crate::t("সব পিসি", "All PCs") }}{% endblock %}
 {% block nav %}{% include "nav.html" %}{% endblock %}
 {% block main %}
-<h1>সব পিসি</h1>
+<h1>{{ crate::t("সব পিসি", "All PCs") }}</h1>
 
 {% for w in waiting %}
 <section class="notice warning">
-  <p><strong>{{ w.hostname }}</strong> নামে একটি পিসি অনুমতির অপেক্ষায় আছে ({{ w.when }})। এই নামের পিসি আগেই তালিকায় আছে। আপনি নিজে এখন ইনস্টল না করে থাকলে "বাতিল" দিন।</p>
+  <p>{% if crate::en() %}A PC named <strong>{{ w.hostname }}</strong> is waiting for your approval ({{ w.when }}). A PC with this name is already in the list. If you are not installing it yourself now, press "Refuse".{% else %}<strong>{{ w.hostname }}</strong> নামে একটি পিসি অনুমতির অপেক্ষায় আছে ({{ w.when }})। এই নামের পিসি আগেই তালিকায় আছে। আপনি নিজে এখন ইনস্টল না করে থাকলে "বাতিল" দিন।{% endif %}</p>
   <div class="buttons">
-    <form method="post" action="/pc/{{ w.id }}/approve"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="same_pc" value="yes"><button>একই পিসি, আবার ইনস্টল করেছি</button></form>
-    <form method="post" action="/pc/{{ w.id }}/approve"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="same_pc" value="no"><button class="quiet">আলাদা পিসি, নাম এক</button></form>
-    <form method="post" action="/pc/{{ w.id }}/reject"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="quiet">বাতিল</button></form>
+    <form method="post" action="/pc/{{ w.id }}/approve"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="same_pc" value="yes"><button>{{ crate::t("একই পিসি, আবার ইনস্টল করেছি", "Same PC, I installed it again") }}</button></form>
+    <form method="post" action="/pc/{{ w.id }}/approve"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="same_pc" value="no"><button class="quiet">{{ crate::t("আলাদা পিসি, নাম এক", "Another PC with the same name") }}</button></form>
+    <form method="post" action="/pc/{{ w.id }}/reject"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="quiet">{{ crate::t("বাতিল", "Refuse") }}</button></form>
   </div>
 </section>
 {% endfor %}
 
 {% if total == 0 %}
 <section class="panel">
-  <h2>এখনো কোনো পিসি যোগ হয়নি</h2>
-  <p>প্রথমে একটি পিসি দিয়ে শুরু করুন।</p>
-  <p><a class="button" href="/add">নতুন পিসি যোগ করুন</a></p>
+  <h2>{{ crate::t("এখনো কোনো পিসি যোগ হয়নি", "No PC has been added yet") }}</h2>
+  <p>{{ crate::t("প্রথমে একটি পিসি দিয়ে শুরু করুন।", "Start with one PC.") }}</p>
+  <p><a class="button" href="/add">{{ crate::t("নতুন পিসি যোগ করুন", "Add a PC") }}</a></p>
 </section>
 {% else %}
 <ul class="tiles">
@@ -30,23 +30,23 @@
 
 <form class="search" method="get" action="/" role="search">
   <input type="hidden" name="status" value="{{ status }}">
-  <label>পিসি বা ব্যবহারকারীর নাম <input type="search" name="q" value="{{ q }}"></label>
-  <button>খুঁজুন</button>
-  {% if !q.is_empty() || !status.is_empty() %}<a href="/">সব দেখুন</a>{% endif %}
+  <label>{{ crate::t("পিসি বা ব্যবহারকারীর নাম", "Name of the PC or user") }} <input type="search" name="q" value="{{ q }}"></label>
+  <button>{{ crate::t("খুঁজুন", "Search") }}</button>
+  {% if !q.is_empty() || !status.is_empty() %}<a href="/">{{ crate::t("সব দেখুন", "Show all") }}</a>{% endif %}
 </form>
 
 {% if rows.is_empty() %}
-<p>এই খোঁজে কোনো পিসি মেলেনি।</p>
+<p>{{ crate::t("এই খোঁজে কোনো পিসি মেলেনি।", "No PC matches this search.") }}</p>
 {% else %}
 <table class="pcs">
-  <thead><tr><th>পিসি</th><th>অবস্থা</th><th>প্রধান সমস্যা</th><th>শেষ রিপোর্ট</th></tr></thead>
+  <thead><tr><th>{{ crate::t("পিসি", "PC") }}</th><th>{{ crate::t("অবস্থা", "Status") }}</th><th>{{ crate::t("প্রধান সমস্যা", "Main problem") }}</th><th>{{ crate::t("শেষ রিপোর্ট", "Last report") }}</th></tr></thead>
   <tbody>
   {% for r in rows %}
   <tr>
     <td><a href="/pc/{{ r.id }}">{{ r.hostname }}</a>{% if !r.label.is_empty() %}<br><span class="muted">{{ r.label }}</span>{% endif %}</td>
     <td><span class="badge {{ r.badge.class }}">{{ r.badge.icon }} {{ r.badge.word }}</span></td>
     <td>{{ r.problem }}</td>
-    <td>{{ r.when }}{% if r.stale %}<br><strong>পুরোনো রিপোর্ট</strong>{% endif %}</td>
+    <td>{{ r.when }}{% if r.stale %}<br><strong>{{ crate::t("পুরোনো রিপোর্ট", "Old report") }}</strong>{% endif %}</td>
   </tr>
   {% endfor %}
   </tbody>

@@ -3,23 +3,23 @@
 {% block title %}{{ hostname }}{% endblock %}
 {% block nav %}{% include "nav.html" %}{% endblock %}
 {% block main %}
-<p class="back"><a href="/">← সব পিসি</a></p>
+<p class="back"><a href="/">← {{ crate::t("সব পিসি", "All PCs") }}</a></p>
 <h1>{{ hostname }}{% if !label.is_empty() %} <span class="muted">{{ label }}</span>{% endif %}</h1>
 
-{% if revoked %}<p class="notice critical">এই পিসির key বাতিল করা হয়েছে। এটি আর রিপোর্ট পাঠাতে পারবে না।</p>{% endif %}
-{% if stale %}<p class="notice warning"><strong>পুরোনো রিপোর্ট।</strong> পিসির এখনকার অবস্থা জানতে আবার স্ক্যান চালান।</p>{% endif %}
-{% if not_admin %}<p class="notice warning">স্ক্যানটি পুরো অনুমতি নিয়ে চলেনি, তাই ফল অসম্পূর্ণ। MeshCentral Terminal থেকে আবার চালান।</p>{% endif %}
-{% if !reported_name.is_empty() %}<p class="notice warning">রিপোর্টে পিসির নাম লেখা আছে <strong>{{ reported_name }}</strong>। নাম বদলানো হয়েছে কি না, দেখুন।</p>{% endif %}
+{% if revoked %}<p class="notice critical">{{ crate::t("এই পিসির key বাতিল করা হয়েছে। এটি আর রিপোর্ট পাঠাতে পারবে না।", "The key of this PC is cancelled. It can no longer send reports.") }}</p>{% endif %}
+{% if stale %}<p class="notice warning">{% if crate::en() %}<strong>Old report.</strong> Scan again to see how the PC is now.{% else %}<strong>পুরোনো রিপোর্ট।</strong> পিসির এখনকার অবস্থা জানতে আবার স্ক্যান চালান।{% endif %}</p>{% endif %}
+{% if not_admin %}<p class="notice warning">{{ crate::t("স্ক্যানটি পুরো অনুমতি নিয়ে চলেনি, তাই ফল অসম্পূর্ণ। MeshCentral Terminal থেকে আবার চালান।", "The scan did not have full rights, so the result is incomplete. Run it again from the MeshCentral Terminal.") }}</p>{% endif %}
+{% if !reported_name.is_empty() %}<p class="notice warning">{% if crate::en() %}The report says the PC is named <strong>{{ reported_name }}</strong>. Check if it was renamed.{% else %}রিপোর্টে পিসির নাম লেখা আছে <strong>{{ reported_name }}</strong>। নাম বদলানো হয়েছে কি না, দেখুন।{% endif %}</p>{% endif %}
 
 <section class="panel summary">
   <p><span class="badge {{ badge.class }}">{{ badge.icon }} {{ badge.word }}</span></p>
   <p class="lead">{{ summary }}</p>
-  {% if has_report %}<p class="muted">রিপোর্ট এসেছে {{ received_ago }} ({{ received }})। {{ os }}</p>{% endif %}
+  {% if has_report %}<p class="muted">{% if crate::en() %}Report arrived {{ received_ago }} ({{ received }}). {{ os }}{% else %}রিপোর্ট এসেছে {{ received_ago }} ({{ received }})। {{ os }}{% endif %}</p>{% endif %}
 </section>
 
 {% if !top.is_empty() %}
 <section class="panel">
-  <h2>আগে এটি করুন</h2>
+  <h2>{{ crate::t("আগে এটি করুন", "Do this first") }}</h2>
   <ol>{% for (link, title) in top %}<li><a href="#{{ link }}">{{ title }}</a></li>{% endfor %}</ol>
 </section>
 {% endif %}
@@ -29,25 +29,25 @@
 {% for c in g.cards %}
 <details class="card {{ c.badge.class }}" id="{{ c.anchor }}" {% if c.open %}open{% endif %}>
   <summary><span class="badge {{ c.badge.class }}">{{ c.badge.icon }} {{ c.badge.word }}</span> <span class="card-title">{{ c.guide.title }}</span> <span class="muted">{{ c.check_name }}</span></summary>
-  <p><strong>মানে কী:</strong> {{ c.guide.meaning }}</p>
-  {% if !c.guide.why.is_empty() %}<p><strong>কেন জরুরি:</strong> {{ c.guide.why }}</p>{% endif %}
+  <p><strong>{{ crate::t("মানে কী:", "What it means:") }}</strong> {{ c.guide.meaning }}</p>
+  {% if !c.guide.why.is_empty() %}<p><strong>{{ crate::t("কেন জরুরি:", "Why it matters:") }}</strong> {{ c.guide.why }}</p>{% endif %}
   {% if !c.items.is_empty() %}
-  <p><strong>যা পাওয়া গেছে:</strong></p>
+  <p><strong>{{ crate::t("যা পাওয়া গেছে:", "What was found:") }}</strong></p>
   <ul class="items">
     {% for i in c.items %}
     <li><span title="{{ i.word }}">{{ i.icon }}<span class="hidden"> {{ i.word }}</span></span> <span class="value">{{ i.text }}</span>
-      {% if !i.approved.is_empty() %}<span class="known">✔ আপনার চেনা: {{ i.approved }}</span>{% endif %}
+      {% if !i.approved.is_empty() %}<span class="known">✔ {% if crate::en() %}Known to you: {{ i.approved }}{% else %}আপনার চেনা: {{ i.approved }}{% endif %}</span>{% endif %}
       {% for x in i.commands %}{% call cmd::command_box(x) %}{% endcall %}{% endfor %}
-      {% if i.manual %}<p class="notice warning">এই নামে বিশেষ চিহ্ন বা অন্য ভাষার অক্ষর আছে, তাই তৈরি কমান্ড দেওয়া নিরাপদ নয়। পিসিতে Windows Security খুলুন, তারপর Virus &amp; threat protection, Manage settings, Exclusions। সেখান থেকে হাতে সরান।</p>{% endif %}
+      {% if i.manual %}<p class="notice warning">{% if crate::en() %}This name has special characters or letters of another language, so a ready command is not safe.{% else %}এই নামে বিশেষ চিহ্ন বা অন্য ভাষার অক্ষর আছে, তাই তৈরি কমান্ড দেওয়া নিরাপদ নয়।{% endif %} {% if c.check_id == "sec.startup.tasks" %}{% if crate::en() %}Open Task Scheduler on the PC, find the name and press Disable.{% else %}পিসিতে Task Scheduler খুলে নামটি খুঁজে Disable চাপুন।{% endif %}{% else %}{% if crate::en() %}Open Windows Security on the PC, then Virus &amp; threat protection, Manage settings, Exclusions. Remove it there by hand.{% else %}পিসিতে Windows Security খুলুন, তারপর Virus &amp; threat protection, Manage settings, Exclusions। সেখান থেকে হাতে সরান।{% endif %}{% endif %}</p>{% endif %}
       {% if !i.key.is_empty() %}
-      <details class="undo"><summary>এটি আমার চেনা</summary>
+      <details class="undo"><summary>{{ crate::t("এটি আমার চেনা", "I know this") }}</summary>
         <form method="post" action="/pc/{{ id }}/known" class="inline-form">
           <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="check_id" value="{{ c.check_id }}"><input type="hidden" name="key" value="{{ i.key }}">
-          <label>কেন ঠিক আছে <input name="reason" required maxlength="200" placeholder="যেমন: অফিসের হিসাবের সফটওয়্যার"></label>
-          <button name="scope" value="one">শুধু এই পিসিতে</button>
-          <button name="scope" value="all" class="quiet">সব পিসিতে</button>
+          <label>{{ crate::t("কেন ঠিক আছে", "Why it is fine") }} <input name="reason" required maxlength="200" placeholder="{{ crate::t("যেমন: অফিসের হিসাবের সফটওয়্যার", "For example: our accounting software") }}"></label>
+          <button name="scope" value="one">{{ crate::t("শুধু এই পিসিতে", "Only on this PC") }}</button>
+          <button name="scope" value="all" class="quiet">{{ crate::t("সব পিসিতে", "On all PCs") }}</button>
         </form>
-        <p class="muted">ফাইল বা কমান্ড বদলে গেলে এটি আবার দেখাবে।</p>
+        <p class="muted">{{ crate::t("ফাইল বা কমান্ড বদলে গেলে এটি আবার দেখাবে।", "It is shown again if the file or the command changes.") }}</p>
       </details>
       {% endif %}
     </li>
@@ -55,36 +55,36 @@
   </ul>
   {% endif %}
   {% if !c.guide.steps.is_empty() %}
-  <p><strong>কী করবেন:</strong></p>
+  <p><strong>{{ crate::t("কী করবেন:", "What to do:") }}</strong></p>
   <ol>{% for s in c.guide.steps %}<li>{{ s }}</li>{% endfor %}</ol>
   {% endif %}
   {% for x in c.commands %}{% call cmd::command_box(x) %}{% endcall %}{% endfor %}
-  {% if c.commands_hidden %}<p class="notice warning">এই পিসিতে অন্য অ্যান্টিভাইরাস চালু, তাই Defender-এর কমান্ড কাজ করবে না। সেগুলো দেখানো হয়নি।</p>{% endif %}
+  {% if c.commands_hidden %}<p class="notice warning">{{ crate::t("এই পিসিতে অন্য অ্যান্টিভাইরাস চালু, তাই Defender-এর কমান্ড কাজ করবে না। সেগুলো দেখানো হয়নি।", "Another antivirus is active on this PC, so Defender commands do not work. They are not shown.") }}</p>{% endif %}
   {% for w in c.guide.warnings %}<p class="notice warning">{{ w }}</p>{% endfor %}
-  {% if !c.guide.confirm.is_empty() %}<p><strong>ঠিক হয়েছে কি না:</strong> {{ c.guide.confirm }}</p>{% endif %}
+  {% if !c.guide.confirm.is_empty() %}<p><strong>{{ crate::t("ঠিক হয়েছে কি না:", "How to check:") }}</strong> {{ c.guide.confirm }}</p>{% endif %}
 </details>
 {% endfor %}
 {% endfor %}
 
 {% if !revoked %}
 <section class="panel">
-  <h2>আবার স্ক্যান করুন</h2>
-  <p>MeshCentral-এ পিসিটি খুলে <strong>Terminal</strong>-এ এটি পেস্ট করুন। তারপর এই পাতা রিফ্রেশ করুন।</p>
+  <h2>{{ crate::t("আবার স্ক্যান করুন", "Scan again") }}</h2>
+  <p>{% if crate::en() %}Open the PC in MeshCentral and paste this in the <strong>Terminal</strong>. Then refresh this page.{% else %}MeshCentral-এ পিসিটি খুলে <strong>Terminal</strong>-এ এটি পেস্ট করুন। তারপর এই পাতা রিফ্রেশ করুন।{% endif %}</p>
   {% call cmd::plain_command(scan_command) %}{% endcall %}
 </section>
 {% endif %}
 
 <section class="panel">
-  <h2>এই পিসির তথ্য</h2>
+  <h2>{{ crate::t("এই পিসির তথ্য", "About this PC") }}</h2>
   <form method="post" action="/pc/{{ id }}/label" class="inline-form">
     <input type="hidden" name="csrf" value="{{ csrf }}">
-    <label>কে ব্যবহার করেন <input name="label" value="{{ label }}" maxlength="60" placeholder="যেমন: হিসাব বিভাগ, করিম"></label>
-    <button>সেভ</button>
+    <label>{{ crate::t("কে ব্যবহার করেন", "Who uses it") }} <input name="label" value="{{ label }}" maxlength="60" placeholder="{{ crate::t("যেমন: হিসাব বিভাগ, করিম", "For example: Accounts, Karim") }}"></label>
+    <button>{{ crate::t("সেভ", "Save") }}</button>
   </form>
   {% if !revoked %}
-  <details class="undo"><summary>পিসিটি তালিকা থেকে বাদ দিন</summary>
-    <p>পিসির key বাতিল হবে, আর তালিকায় দেখাবে না। পরে আবার যোগ করতে হলে নতুন করে ইনস্টল করতে হবে।</p>
-    <form method="post" action="/pc/{{ id }}/revoke"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="quiet">হ্যাঁ, key বাতিল করুন</button></form>
+  <details class="undo"><summary>{{ crate::t("পিসিটি তালিকা থেকে বাদ দিন", "Remove this PC from the list") }}</summary>
+    <p>{{ crate::t("পিসির key বাতিল হবে, আর তালিকায় দেখাবে না। পরে আবার যোগ করতে হলে নতুন করে ইনস্টল করতে হবে।", "The key of the PC is cancelled and it leaves the list. To add it again you must install again.") }}</p>
+    <form method="post" action="/pc/{{ id }}/revoke"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="quiet">{{ crate::t("হ্যাঁ, key বাতিল করুন", "Yes, cancel the key") }}</button></form>
   </details>
   {% endif %}
 </section>

@@ -1,50 +1,50 @@
 {% extends "base.html" %}
 {% import "command.html" as cmd %}
-{% block title %}নতুন পিসি যোগ{% endblock %}
+{% block title %}{{ crate::t("নতুন পিসি যোগ", "Add a PC") }}{% endblock %}
 {% block nav %}{% include "nav.html" %}{% endblock %}
 {% block main %}
-<h1>নতুন পিসি যোগ</h1>
-<p>প্রথমে একটি পিসিতে করুন। ঠিক থাকলে ৫টিতে, তারপর বাকিগুলোতে।</p>
+<h1>{{ crate::t("নতুন পিসি যোগ", "Add a PC") }}</h1>
+<p>{{ crate::t("প্রথমে একটি পিসিতে করুন। ঠিক থাকলে ৫টিতে, তারপর বাকিগুলোতে।", "Start with one PC. If it goes well do 5, then the rest.") }}</p>
 
 <section class="panel">
-  <h2>১. ফাইলটি নামান</h2>
-  <p>এক ফাইল দিয়েই সব পিসিতে ইনস্টল করা যাবে। এটি {{ days }} দিন কাজ করবে।</p>
-  <form method="post" action="/add/zip"><input type="hidden" name="csrf" value="{{ csrf }}"><button>OfficeAdminStarter-client.zip নামান</button></form>
-  <p class="notice warning">ফাইলটির ভেতরে পিসি যোগ করার গোপন কোড আছে। কাউকে মেইল করবেন না, শেয়ার ফোল্ডারেও রাখবেন না।</p>
+  <h2>{{ crate::t("১. ফাইলটি নামান", "1. Download the file") }}</h2>
+  <p>{% if crate::en() %}One file installs on all PCs. It works for {{ days }} days.{% else %}এক ফাইল দিয়েই সব পিসিতে ইনস্টল করা যাবে। এটি {{ days }} দিন কাজ করবে।{% endif %}</p>
+  <form method="post" action="/add/zip"><input type="hidden" name="csrf" value="{{ csrf }}"><button>{{ crate::t("OfficeAdminStarter-client.zip নামান", "Download OfficeAdminStarter-client.zip") }}</button></form>
+  <p class="notice warning">{{ crate::t("ফাইলটির ভেতরে পিসি যোগ করার গোপন কোড আছে। কাউকে মেইল করবেন না, শেয়ার ফোল্ডারেও রাখবেন না।", "The file holds a secret code for adding PCs. Do not email it and do not put it in a shared folder.") }}</p>
 </section>
 
 <section class="panel">
-  <h2>২. পিসিতে পাঠান</h2>
+  <h2>{{ crate::t("২. পিসিতে পাঠান", "2. Send it to the PC") }}</h2>
   <ol>
-    <li>MeshCentral-এ পিসিটি খুলুন, তারপর <strong>Files</strong> ট্যাবে যান।</li>
-    <li><code lang="en">C:\Program Files</code> ফোল্ডারে ঢুকুন। অন্য কোথাও রাখবেন না।</li>
-    <li>সেখানে <code lang="en">OfficeAdminStarter-client.zip</code> upload করুন। নাম বদলাবেন না।</li>
+    <li>{% if crate::en() %}Open the PC in MeshCentral, then go to the <strong>Files</strong> tab.{% else %}MeshCentral-এ পিসিটি খুলুন, তারপর <strong>Files</strong> ট্যাবে যান।{% endif %}</li>
+    <li>{% if crate::en() %}Go into the <code>C:\Program Files</code> folder. Do not put it anywhere else.{% else %}<code lang="en">C:\Program Files</code> ফোল্ডারে ঢুকুন। অন্য কোথাও রাখবেন না।{% endif %}</li>
+    <li>{% if crate::en() %}Upload <code>OfficeAdminStarter-client.zip</code> there. Do not rename it.{% else %}সেখানে <code lang="en">OfficeAdminStarter-client.zip</code> upload করুন। নাম বদলাবেন না।{% endif %}</li>
   </ol>
 </section>
 
 <section class="panel">
-  <h2>৩. ইনস্টল করুন</h2>
-  <p>একই পিসির <strong>Terminal</strong> ট্যাবে এটি পেস্ট করে Enter চাপুন। ইনস্টল হয়ে প্রথম স্ক্যানও নিজে থেকে চলবে।</p>
+  <h2>{{ crate::t("৩. ইনস্টল করুন", "3. Install") }}</h2>
+  <p>{% if crate::en() %}Paste this in the <strong>Terminal</strong> tab of the same PC and press Enter. It installs and runs the first scan by itself.{% else %}একই পিসির <strong>Terminal</strong> ট্যাবে এটি পেস্ট করে Enter চাপুন। ইনস্টল হয়ে প্রথম স্ক্যানও নিজে থেকে চলবে।{% endif %}</p>
   {% call cmd::plain_command(install) %}{% endcall %}
-  <p>শেষে <code lang="en">OK: report sent.</code> লেখা এলে <a href="/">সব পিসি</a> পাতায় রিপোর্ট দেখা যাবে।</p>
+  <p>{% if crate::en() %}When it ends with <code>OK: report sent.</code> the report is on the <a href="/">All PCs</a> page.{% else %}শেষে <code lang="en">OK: report sent.</code> লেখা এলে <a href="/">সব পিসি</a> পাতায় রিপোর্ট দেখা যাবে।{% endif %}</p>
 </section>
 
 <section class="panel">
-  <h2>পরে আবার স্ক্যান করতে</h2>
+  <h2>{{ crate::t("পরে আবার স্ক্যান করতে", "To scan again later") }}</h2>
   {% call cmd::plain_command(scan) %}{% endcall %}
-  <details class="undo"><summary>পিসি থেকে OfficeAdminStarter মুছে ফেলতে চাইলে</summary>
+  <details class="undo"><summary>{{ crate::t("পিসি থেকে OfficeAdminStarter মুছে ফেলতে চাইলে", "To remove OfficeAdminStarter from a PC") }}</summary>
     {% call cmd::plain_command(uninstall) %}{% endcall %}
   </details>
 </section>
 
 {% if !tokens.is_empty() %}
 <section class="panel">
-  <h2>চালু থাকা ফাইল</h2>
-  <p>ফাইল হারিয়ে গেলে বা ভুল হাতে পড়লে বাতিল করুন। আগে যোগ হওয়া পিসির কোনো সমস্যা হবে না।</p>
+  <h2>{{ crate::t("চালু থাকা ফাইল", "Files that still work") }}</h2>
+  <p>{{ crate::t("ফাইল হারিয়ে গেলে বা ভুল হাতে পড়লে বাতিল করুন। আগে যোগ হওয়া পিসির কোনো সমস্যা হবে না।", "Cancel a file if it is lost or in the wrong hands. PCs already added are not affected.") }}</p>
   <ul class="items">
   {% for t in tokens %}
-    <li>বানানো হয়েছে {{ t.created }}, চলবে {{ t.expires }} পর্যন্ত
-      <form method="post" action="/add/cancel"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="id" value="{{ t.id }}"><button class="quiet">বাতিল করুন</button></form></li>
+    <li>{% if crate::en() %}Made {{ t.created }}, works until {{ t.expires }}{% else %}বানানো হয়েছে {{ t.created }}, চলবে {{ t.expires }} পর্যন্ত{% endif %}
+      <form method="post" action="/add/cancel"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="id" value="{{ t.id }}"><button class="quiet">{{ crate::t("বাতিল করুন", "Cancel") }}</button></form></li>
   {% endfor %}
   </ul>
 </section>

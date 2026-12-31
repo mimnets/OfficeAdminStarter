@@ -337,3 +337,35 @@ async fn known_items() {
     s.form("/pc/1/known", &session, ORIGIN, &body("sec.remote_tools", &key, "helpdesk", "all", &csrf)).await;
     assert!(marked(&text(s.get("/pc/2", &session).await).await));
 }
+
+#[tokio::test]
+async fn english_pages() {
+    let s = server().await;
+    let bangla = |t: &str| t.chars().any(|c| ('\u{0980}'..='\u{09FF}').contains(&c));
+    // Before login, and only back to a page of ours.
+    let r = s.form("/lang", "", ORIGIN, "lang=en&back=%2Flogin").await;
+    assert_eq!((r.status(), r.headers()[header::LOCATION].to_str().unwrap()), (StatusCode::SEE_OTHER, "/login"));
+    let lang = r.headers()[header::SET_COOKIE].to_str().unwrap().split(';').next().unwrap().to_string();
+    let r = s.form("/lang", "", ORIGIN, "lang=en&back=%2F%2Fevil.example").await;
+    assert_eq!(r.headers()[header::LOCATION], "/");
+    assert_eq!(s.form("/lang", "", "https://evil.example", "lang=en&back=%2F").await.status(), StatusCode::FORBIDDEN);
+
+    let en = format!("{}; {lang}", s.log_in().await);
+    for (n, name) in ["healthy", "infected", "partial"].iter().enumerate() {
+        let uuid = format!("{}1111111-1111-4111-8111-111111111111", n + 1);
+        let key = s.pc(&uuid, &format!("PC-{n}")).await;
+        let (code, _) = s.api("/api/v1/reports", &key, sample(name, &uuid)).await;
+        assert_eq!(code, StatusCode::OK);
+    }
+    for path in ["/", "/pc/1", "/pc/2", "/pc/3", "/add", "/known", "/nothing"] {
+        let page = text(s.get(path, &en).await).await;
+        assert!(page.contains("<html lang=\"en\">"), "{path}");
+        // Only the button that leads back to Bangla, and a Bangla file name in the sample report.
+        let rest = page.replace("বাংলা", "").replace("রিপোর্ট.lnk", "");
+        let left: Vec<&str> = rest.lines().filter(|l| bangla(l)).collect();
+        assert!(left.is_empty(), "{path}: {left:?}");
+    }
+    assert!(text(s.get("/pc/2", &en).await).await.contains("9 urgent"));
+    // The same server still answers in Bangla without the cookie.
+    assert!(text(s.get("/login", "").await).await.contains("<html lang=\"bn\">"));
+}

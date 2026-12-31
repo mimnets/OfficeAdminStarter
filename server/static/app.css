@@ -27,6 +27,11 @@ a { color: var(--link); }
 .brand { font-weight: 700; font-size: 1.1rem; color: var(--ink); text-decoration: none; margin: 0; }
 
 button, .button { font: inherit; font-weight: 700; min-height: 2.75rem; padding: .35rem 1.1rem; border: 1px solid var(--link); border-radius: 6px; background: var(--link); color: #fff; cursor: pointer; text-decoration: none; display: inline-block; }
+.lang { display: flex; margin-left: auto; }
+.lang button { padding: .35rem .7rem; }
+.lang button:first-of-type { border-radius: 6px 0 0 6px; border-right: 0; }
+.lang button:last-of-type { border-radius: 0 6px 6px 0; }
+.lang button[aria-pressed="true"] { background: var(--link); color: #fff; font-weight: 700; }
 button.quiet { background: transparent; color: var(--link); font-weight: 400; }
 button:disabled { background: var(--unknown-bg); border-color: var(--line); color: var(--muted); cursor: not-allowed; }
 input:not([type=checkbox]) { font: inherit; width: 100%; min-height: 2.75rem; padding: .35rem .7rem; border: 1px solid #8b98a4; border-radius: 6px; background: #fff; color: var(--ink); display: block; }
@@ -85,7 +90,6 @@ code { font-family: Consolas, "Cascadia Mono", monospace; font-size: .92rem; ove
   .tiles { grid-template-columns: repeat(2, 1fr); }
   .copy-row { flex-direction: column; }
   .bar nav { order: 3; flex-basis: 100%; }
-  .bar form { margin-left: auto; }
   .pcs, .pcs tbody, .pcs tr, .pcs td { display: block; }
   .pcs thead { display: none; }
   .pcs tr { border-top: 1px solid var(--line); padding: .6rem .9rem; }

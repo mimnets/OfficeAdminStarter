@@ -15,11 +15,13 @@ use crate::{
     App, auth,
     auth::Session,
     client_zip, crypto,
-    fmt::{ago, bn, date_time, now},
+    fmt::{ago, date_time, now, num},
     guides::{Command, Guide, Risk},
+    lang::{self, Lang, t},
     report::Report,
     rules::{Ctx, Evaluation, Finding, Severity, evaluate},
     store::Device,
+    tf,
 };
 
 const TOKEN_DAYS: i64 = 7;
@@ -35,8 +37,8 @@ type Page = Result<Response, Response>;
 pub fn oops(e: impl std::fmt::Display) -> Response {
     tracing::error!("page failed: {e}");
     let page = MessagePage {
-        title: "সার্ভারে সমস্যা হয়েছে",
-        text: "একটু পরে আবার চেষ্টা করুন। বারবার হলে সার্ভারের log দেখুন।",
+        title: t("সার্ভারে সমস্যা হয়েছে", "The server has a problem"),
+        text: t("একটু পরে আবার চেষ্টা করুন। বারবার হলে সার্ভারের log দেখুন।", "Try again in a moment. If it keeps happening, look at the server log."),
     };
     (StatusCode::INTERNAL_SERVER_ERROR, Html(page.render().unwrap_or_default())).into_response()
 }
@@ -46,7 +48,7 @@ fn show(page: impl Template) -> Page {
 }
 
 pub async fn not_found() -> Response {
-    let page = MessagePage { title: "পাতাটি পাওয়া যায়নি", text: "ঠিকানাটি ভুল, অথবা পাতাটি আর নেই।" };
+    let page = MessagePage { title: t("পাতাটি পাওয়া যায়নি", "Page not found"), text: t("ঠিকানাটি ভুল, অথবা পাতাটি আর নেই।", "The address is wrong, or the page is gone.") };
     (StatusCode::NOT_FOUND, Html(page.render().unwrap_or_default())).into_response()
 }
 
@@ -67,16 +69,31 @@ pub struct Badge {
 
 fn badge(s: Severity) -> Badge {
     let (class, icon, word) = match s {
-        Severity::Critical => ("critical", "🔴", "জরুরি"),
-        Severity::Warning => ("warning", "🟡", "সতর্কতা"),
-        Severity::Fine => ("fine", "🟢", "ঠিক আছে"),
-        Severity::Unknown => ("unknown", "⚪", "জানা যায়নি"),
+        Severity::Critical => ("critical", "🔴", t("জরুরি", "Urgent")),
+        Severity::Warning => ("warning", "🟡", t("সতর্কতা", "Warning")),
+        Severity::Fine => ("fine", "🟢", t("ঠিক আছে", "Fine")),
+        Severity::Unknown => ("unknown", "⚪", t("জানা যায়নি", "Unknown")),
     };
     Badge { class, icon, word }
 }
 
 fn no_report_badge() -> Badge {
-    Badge { class: "unknown", icon: "⚪", word: "রিপোর্ট আসেনি" }
+    Badge { class: "unknown", icon: "⚪", word: t("রিপোর্ট আসেনি", "No report") }
+}
+
+// ---- language ----
+
+#[derive(Deserialize)]
+pub struct LangForm {
+    lang: String,
+    back: String,
+}
+
+/// Works before login too. The guard has already checked that the form came from our own page.
+pub async fn set_lang(Form(f): Form<LangForm>) -> Response {
+    let code = Lang::from_code(Some(&f.lang)).code();
+    let cookie = format!("{}={code}; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=31536000", lang::COOKIE);
+    ([(header::SET_COOKIE, cookie)], Redirect::to(lang::safe_back(&f.back))).into_response()
 }
 
 // ---- first password, login, logout ----
@@ -114,7 +131,9 @@ pub async fn setup_form(State(app): State<App>) -> Page {
     show(LoginPage { setup: true, error: "" })
 }
 
-const WAIT: &str = "অনেকবার ভুল হয়েছে। ১৫ মিনিট পর আবার চেষ্টা করুন।";
+fn wait() -> &'static str {
+    t("অনেকবার ভুল হয়েছে। ১৫ মিনিট পর আবার চেষ্টা করুন।", "Too many wrong tries. Try again in 15 minutes.")
+}
 
 pub async fn setup(
     State(app): State<App>,
@@ -123,17 +142,17 @@ pub async fn setup(
 ) -> Page {
     let error = |error| show(LoginPage { setup: true, error });
     if f.password.chars().count() < 10 {
-        return error("পাসওয়ার্ড অন্তত ১০ অক্ষরের দিন।");
+        return error(t("পাসওয়ার্ড অন্তত ১০ অক্ষরের দিন।", "Use at least 10 characters for the password."));
     }
     if f.password != f.again {
-        return error("দুই ঘরের পাসওয়ার্ড মেলেনি।");
+        return error(t("দুই ঘরের পাসওয়ার্ড মেলেনি।", "The two passwords are not the same."));
     }
     if !app.limiter.attempt(peer.ip()) {
-        return error(WAIT);
+        return error(wait());
     }
     let expected = app.setup_code.lock().unwrap_or_else(|e| e.into_inner()).clone();
     if !expected.is_some_and(|c| crypto::same(&c, f.code.trim().to_uppercase().as_str())) {
-        return error("কোডটি মেলেনি। সার্ভারের log থেকে আবার দেখে লিখুন।");
+        return error(t("কোডটি মেলেনি। সার্ভারের log থেকে আবার দেখে লিখুন।", "The code is wrong. Look at it again in the server log."));
     }
     let _slot = app.hash_slots.acquire().await.map_err(oops)?;
     let hash = tokio::task::spawn_blocking(move || crypto::hash_password(&f.password))
@@ -155,7 +174,7 @@ pub async fn login(
 ) -> Page {
     if !app.limiter.attempt(peer.ip()) {
         tracing::warn!(ip = %peer.ip(), "login blocked for a while");
-        return show(LoginPage { setup: false, error: WAIT });
+        return show(LoginPage { setup: false, error: wait() });
     }
     let Some(stored) = app.store.password_hash().await.map_err(oops)? else {
         return Ok(Redirect::to("/setup").into_response());
@@ -164,7 +183,7 @@ pub async fn login(
     let ok = tokio::task::spawn_blocking(move || crypto::verify_password(&f.password, &stored)).await.map_err(oops)?;
     if !ok {
         tracing::warn!(ip = %peer.ip(), "wrong password");
-        return show(LoginPage { setup: false, error: "পাসওয়ার্ড মেলেনি।" });
+        return show(LoginPage { setup: false, error: t("পাসওয়ার্ড মেলেনি।", "Wrong password.") });
     }
     app.limiter.success(peer.ip());
     start_session(&app).await
@@ -276,7 +295,7 @@ pub async fn pc_list(State(app): State<App>, s: Session, Query(f): Query<Filter>
     rows.sort_by(|a, b| b.rank.cmp(&a.rank).then_with(|| a.hostname.to_lowercase().cmp(&b.hostname.to_lowercase())));
     let tile = |key, badge: Badge| Tile {
         key,
-        count: bn(rows.iter().filter(|r| r.badge.word == badge.word).count()),
+        count: num(rows.iter().filter(|r| r.badge.word == badge.word).count()),
         selected: f.status == key,
         badge,
     };
@@ -296,14 +315,14 @@ pub async fn pc_list(State(app): State<App>, s: Session, Query(f): Query<Filter>
     show(ListPage { csrf: s.csrf, q: f.q, status: f.status, tiles, waiting, rows, total })
 }
 
-async fn row(app: &App, d: Device, t: i64) -> Result<Row, Response> {
+async fn row(app: &App, d: Device, time: i64) -> Result<Row, Response> {
     let mut row = Row {
         id: d.id,
         hostname: d.hostname,
         label: d.label,
         badge: no_report_badge(),
-        problem: "এখনো কোনো রিপোর্ট আসেনি".into(),
-        when: "নেই".into(),
+        problem: t("এখনো কোনো রিপোর্ট আসেনি", "No report has arrived yet").into(),
+        when: t("নেই", "none").into(),
         stale: false,
         rank: (1, 0, 0),
     };
@@ -320,9 +339,9 @@ async fn row(app: &App, d: Device, t: i64) -> Result<Row, Response> {
                     title.clone()
                 }
             }
-            _ => "চেনা কোনো সমস্যা পাওয়া যায়নি".into(),
+            _ => t("চেনা কোনো সমস্যা পাওয়া যায়নি", "No known problem was found").into(),
         };
-        row.when = ago(l.received_at, t);
+        row.when = ago(l.received_at, time);
         row.stale = l.stale;
         let level = match status {
             Severity::Critical => 4,
@@ -349,9 +368,9 @@ struct CommandView {
 impl CommandView {
     fn new(c: &Command) -> Self {
         let (icon, word) = match c.risk {
-            Risk::Safe => ("🟢", "কিছু বদলায় না"),
-            Risk::Changes => ("🟡", "একটি সেটিং বদলায়"),
-            Risk::Danger => ("🔴", "পিসি রিস্টার্ট করে বা কিছু সরায়"),
+            Risk::Safe => ("🟢", t("কিছু বদলায় না", "changes nothing")),
+            Risk::Changes => ("🟡", t("একটি সেটিং বদলায়", "changes a setting")),
+            Risk::Danger => ("🔴", t("পিসি রিস্টার্ট করে বা কিছু সরায়", "restarts the PC or moves something")),
         };
         Self {
             text: c.text.clone(),
@@ -425,7 +444,7 @@ pub async fn pc_page(State(app): State<App>, s: Session, Path(id): Path<i64>) ->
         hostname: d.hostname,
         label: d.label,
         badge: no_report_badge(),
-        summary: "এই পিসি থেকে এখনো কোনো রিপোর্ট আসেনি। নিচের স্ক্যান কমান্ডটি চালান।".into(),
+        summary: t("এই পিসি থেকে এখনো কোনো রিপোর্ট আসেনি। নিচের স্ক্যান কমান্ডটি চালান।", "No report has arrived from this PC yet. Run the scan command below.").into(),
         received: String::new(),
         received_ago: String::new(),
         stale: false,
@@ -510,18 +529,18 @@ fn summary(e: &Evaluation) -> String {
     let (c, w, u) = (e.count(Severity::Critical), e.count(Severity::Warning), e.count(Severity::Unknown));
     let mut found = vec![];
     if c > 0 {
-        found.push(format!("{}টি জরুরি সমস্যা", bn(c)));
+        found.push(tf!("{}টি জরুরি সমস্যা", "{} urgent", num(c)));
     }
     if w > 0 {
-        found.push(format!("{}টি সতর্কতা", bn(w)));
+        found.push(tf!("{}টি সতর্কতা", "{} to look at", num(w)));
     }
     let mut s = if found.is_empty() {
-        "চেনা কোনো সমস্যা পাওয়া যায়নি।".to_string()
+        t("চেনা কোনো সমস্যা পাওয়া যায়নি।", "No known problem was found.").to_string()
     } else {
-        format!("{} পাওয়া গেছে।", found.join(" ও "))
+        tf!("{} পাওয়া গেছে।", "Problems found: {}.", found.join(t(" ও ", " and ")))
     };
     if u > 0 {
-        s += &format!(" {}টি পরীক্ষার ফল জানা যায়নি।", bn(u));
+        s += &tf!(" {}টি পরীক্ষার ফল জানা যায়নি।", " Checks without a result: {}.", num(u));
     }
     s
 }
@@ -579,19 +598,22 @@ pub async fn approve_item(State(app): State<App>, s: Session, Path(id): Path<i64
     let reason: String = crate::report::clean(f.reason.trim()).chars().take(200).collect();
     // The item must really be in the newest report. This also keeps threats from being approved:
     // they have no key.
-    let item = latest(&app, id).await?.and_then(|l| {
-        let finding = l.evaluation.findings.into_iter().find(|x| x.check_id == f.check_id)?;
+    // The text is kept in both languages for the page with all known items.
+    let find = |l: Option<Latest>| {
+        let finding = l?.evaluation.findings.into_iter().find(|x| x.check_id == f.check_id)?;
         finding.items.into_iter().find(|i| i.severity >= Severity::Warning && i.key.as_deref() == Some(&f.key))
-    });
-    let (Some(item), false) = (item, reason.is_empty()) else {
+    };
+    let bn = find(lang::scope(Lang::Bn, String::new(), latest(&app, id)).await?);
+    let en = find(lang::scope(Lang::En, String::new(), latest(&app, id)).await?);
+    let (Some(bn), Some(en), false) = (bn, en, reason.is_empty()) else {
         let page = MessagePage {
-            title: "চিহ্ন দেওয়া যায়নি",
-            text: "কারণের ঘরটি খালি ছিল, অথবা নতুন রিপোর্টে জিনিসটি আর নেই। পিসির পাতাটি আবার খুলে দেখুন।",
+            title: t("চিহ্ন দেওয়া যায়নি", "Could not mark it"),
+            text: t("কারণের ঘরটি খালি ছিল, অথবা নতুন রিপোর্টে জিনিসটি আর নেই। পিসির পাতাটি আবার খুলে দেখুন।", "The reason was empty, or the item is no longer in the new report. Open the page of the PC again."),
         };
         return Ok((StatusCode::BAD_REQUEST, show(page)?).into_response());
     };
     let device = (f.scope != "all").then_some(id);
-    app.store.add_approval(&f.check_id, &f.key, device, &item.text, &reason).await.map_err(oops)?;
+    app.store.add_approval(&f.check_id, &f.key, device, [&bn.text, &en.text], &reason).await.map_err(oops)?;
     Ok(Redirect::to(&format!("/pc/{id}#c-{}", f.check_id.replace('.', "-"))).into_response())
 }
 
@@ -620,9 +642,9 @@ pub async fn known_page(State(app): State<App>, s: Session) -> Page {
             .map(|r| KnownView {
                 id: r.id,
                 check_name: app.guides.name(&r.check_id).into(),
-                text: r.item_text,
+                text: if lang::en() && !r.item_text_en.is_empty() { r.item_text_en } else { r.item_text },
                 reason: r.reason,
-                place: r.hostname.unwrap_or_else(|| "সব পিসি".into()),
+                place: r.hostname.unwrap_or_else(|| t("সব পিসি", "all PCs").into()),
                 when: date_time(r.created_at, app.config.utc_offset_minutes),
             })
             .collect(),
@@ -667,7 +689,7 @@ pub async fn add_page(State(app): State<App>, s: Session) -> Page {
                 expires: date_time(t.expires_at, offset),
             })
             .collect(),
-        days: bn(TOKEN_DAYS),
+        days: num(TOKEN_DAYS),
         install: INSTALL_COMMAND,
         scan: SCAN_COMMAND,
         uninstall: UNINSTALL_COMMAND,

@@ -26,3 +26,6 @@ Small choices made while building, and why.
 | 2026-12-31 | A startup entry whose file is gone from `C:` is not shown | It cannot start, and many uninstallers leave one behind |
 | 2026-12-31 | `sec.clamav` comes in stage 4 with the deep scan | It needs the deep scan to have a result |
 | 2026-12-31 | GitHub builds the release when a version tag is pushed | The owner alone commits, tags and pushes. No build tools are needed on his PC |
+| 2026-12-31 | The web pages are in Bangla and English, Bangla first | Asked by the owner. The choice is a cookie, so each browser has its own |
+| 2026-12-31 | Known items are stored in both languages | The list page would otherwise mix languages |
+| 2026-12-31 | README stays short, details are in `docs/` | Asked by the owner |

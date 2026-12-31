@@ -1,0 +1,1 @@
+ALTER TABLE approvals ADD COLUMN item_text_en TEXT NOT NULL DEFAULT '';

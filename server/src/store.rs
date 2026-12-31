@@ -40,6 +40,8 @@ pub struct ApprovalRow {
     pub id: i64,
     pub check_id: String,
     pub item_text: String,
+    /// Empty for approvals made before there was an English page.
+    pub item_text_en: String,
     pub reason: String,
     pub created_at: i64,
     /// None means every PC.
@@ -61,7 +63,7 @@ const MAX_REPORTS_PER_DAY: i64 = 100;
 const MAX_PENDING: i64 = 100;
 
 /// Database changes in order. Never edit an old one: add a new file and a new line.
-const MIGRATIONS: &[&str] = &[include_str!("../migrations/0001_init.sql"), include_str!("../migrations/0002_approvals.sql")];
+const MIGRATIONS: &[&str] = &[include_str!("../migrations/0001_init.sql"), include_str!("../migrations/0002_approvals.sql"), include_str!("../migrations/0003_approval_text_en.sql")];
 
 async fn migrate(pool: &SqlitePool) -> Result<()> {
     let done: i64 = sqlx::query_scalar("PRAGMA user_version").fetch_one(pool).await?;
@@ -302,15 +304,16 @@ impl Store {
         Ok(Approvals::new(rows))
     }
 
-    pub async fn add_approval(&self, check_id: &str, key: &str, device: Option<i64>, text: &str, reason: &str) -> Result<()> {
+    pub async fn add_approval(&self, check_id: &str, key: &str, device: Option<i64>, [bn, en]: [&str; 2], reason: &str) -> Result<()> {
         sqlx::query(
-            "INSERT INTO approvals (check_id, fingerprint, device_id, item_text, reason, created_at)
-             VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING",
+            "INSERT INTO approvals (check_id, fingerprint, device_id, item_text, item_text_en, reason, created_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING",
         )
         .bind(check_id)
         .bind(key)
         .bind(device)
-        .bind(text)
+        .bind(bn)
+        .bind(en)
         .bind(reason)
         .bind(now())
         .execute(&self.pool)
@@ -320,7 +323,7 @@ impl Store {
 
     pub async fn approvals(&self) -> Result<Vec<ApprovalRow>> {
         let rows = sqlx::query(
-            "SELECT a.id, a.check_id, a.item_text, a.reason, a.created_at, d.hostname
+            "SELECT a.id, a.check_id, a.item_text, a.item_text_en, a.reason, a.created_at, d.hostname
              FROM approvals a LEFT JOIN devices d ON d.id = a.device_id ORDER BY a.id DESC",
         )
         .fetch_all(&self.pool)
@@ -331,6 +334,7 @@ impl Store {
                     id: r.try_get("id")?,
                     check_id: r.try_get("check_id")?,
                     item_text: r.try_get("item_text")?,
+                    item_text_en: r.try_get("item_text_en")?,
                     reason: r.try_get("reason")?,
                     created_at: r.try_get("created_at")?,
                     hostname: r.try_get("hostname")?,

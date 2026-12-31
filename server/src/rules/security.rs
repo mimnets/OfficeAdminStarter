@@ -5,9 +5,11 @@ use serde_json::Value;
 use super::{Ctx, Item, RuleResult, Severity, by_worst, safe_in_command};
 use crate::{
     crypto::sha256_hex,
-    fmt::{bn, date_time, parse_utc},
+    fmt::{date_time, num, parse_utc},
     guides::{Command, Risk},
+    lang::t,
     report::{Report, State},
+    tf,
 };
 
 fn text<'a>(v: &'a Value, key: &str) -> &'a str {
@@ -110,34 +112,34 @@ fn judge_start(e: &Value) -> Option<(Severity, &'static str)> {
     );
 
     if hidden_powershell(command) {
-        return Some((Critical, "লুকানো বা সংকেতে লেখা কমান্ড"));
+        return Some((Critical, t("লুকানো বা সংকেতে লেখা কমান্ড", "Hidden or encoded command")));
     }
     if command.to_lowercase().contains(":\\windows \\") {
-        return Some((Critical, "নকল Windows ফোল্ডার থেকে চালু হয়"));
+        return Some((Critical, t("নকল Windows ফোল্ডার থেকে চালু হয়", "Starts from a fake Windows folder")));
     }
     // A script can be the program itself, or the thing a normal Windows program opens.
     let target = if engine { script } else { Some(file) };
     let Some(target) = target else {
         // rundll32 with a bare name loads from System32. A shell with a command inside needs a look.
         let quiet = matches!(file_name(path).trim_end_matches(".exe"), "rundll32" | "regsvr32");
-        return (!quiet).then_some((Warning, "একটি কমান্ড নিজে নিজে চলে"));
+        return (!quiet).then_some((Warning, t("একটি কমান্ড নিজে নিজে চলে", "A command runs by itself")));
     };
     let path = text(target, "path");
     if target["exists"] != true {
         // A file that is gone cannot start. On other drives we may only be unable to see it.
         let on_windows_drive = path.to_lowercase().starts_with("c:") || !path.contains('\\');
-        return (!on_windows_drive).then_some((Warning, "ফাইলটি দেখা যায়নি"));
+        return (!on_windows_drive).then_some((Warning, t("ফাইলটি দেখা যায়নি", "The file could not be seen")));
     }
     if is_script(path) && in_public_or_temp(path) {
-        return Some((Critical, "Public বা Temp ফোল্ডারের স্ক্রিপ্ট নিজে নিজে চলে"));
+        return Some((Critical, t("Public বা Temp ফোল্ডারের স্ক্রিপ্ট নিজে নিজে চলে", "A script in a Public or Temp folder runs by itself")));
     }
     if signed(target) || protected(path) {
         return None;
     }
     if target["signature"] == "HashMismatch" {
-        return Some((Warning, "স্বাক্ষর করার পর ফাইলটি বদলানো হয়েছে"));
+        return Some((Warning, t("স্বাক্ষর করার পর ফাইলটি বদলানো হয়েছে", "The file was changed after it was signed")));
     }
-    Some((Warning, if is_script(path) { "স্ক্রিপ্ট নিজে নিজে চলে" } else { "প্রোগ্রামটিতে কোম্পানির স্বাক্ষর নেই" }))
+    Some((Warning, if is_script(path) { t("স্ক্রিপ্ট নিজে নিজে চলে", "A script runs by itself") } else { t("প্রোগ্রামটিতে কোম্পানির স্বাক্ষর নেই", "The program has no company signature") }))
 }
 
 fn start_key(e: &Value) -> String {
@@ -154,17 +156,17 @@ fn startup(check_id: &str, f: &Value, ctx: &Ctx, always: bool) -> Option<Vec<Ite
             // The Startup folder is rarely used, so everything there is shown unless it is clearly normal.
             let file = &e["file"];
             let normal = signed_by_microsoft(file) || (signed(file) && protected(text(file, "path")));
-            (always && file["exists"] == true && !normal).then_some((Severity::Warning, "চালু হওয়ার ফোল্ডারে রাখা আছে"))
+            (always && file["exists"] == true && !normal).then_some((Severity::Warning, t("চালু হওয়ার ফোল্ডারে রাখা আছে", "It is in the Startup folder")))
         });
         let Some((severity, why)) = judged else { continue };
-        let who = Some(text(e, "user")).filter(|u| !u.is_empty()).map(|u| format!(" (ব্যবহারকারী: {u})")).unwrap_or_default();
-        let off = if e["enabled"] == false { " এখন বন্ধ আছে।" } else { "" };
+        let who = Some(text(e, "user")).filter(|u| !u.is_empty()).map(|u| tf!(" (ব্যবহারকারী: {u})", " (user: {u})")).unwrap_or_default();
+        let off = if e["enabled"] == false { t(" এখন বন্ধ আছে।", " It is turned off now.") } else { "" };
         let name = text(e, "name");
-        let mut item = Item::new(severity, format!("{why}: {name}{who}। {command}{off}"));
+        let mut item = Item::new(severity, tf!("{why}: {name}{who}। {command}{off}", "{why}: {name}{who}. {command}{off}"));
         if check_id == "sec.startup.tasks" && e["enabled"] != false {
             if safe_in_command(name) {
                 item.command = Some(Command {
-                    text: "এই task বন্ধ করুন".into(),
+                    text: t("এই task বন্ধ করুন", "Turn off this task").into(),
                     risk: Risk::Changes,
                     command: format!("schtasks /change /tn \"{name}\" /disable"),
                     undo: Some(format!("schtasks /change /tn \"{name}\" /enable")),
@@ -177,13 +179,13 @@ fn startup(check_id: &str, f: &Value, ctx: &Ctx, always: bool) -> Option<Vec<Ite
         items.push(ctx.known(check_id, start_key(e), item));
     }
     if f["count"].as_u64()? > entries.len() as u64 {
-        items.push(Item::new(Severity::Warning, "তালিকাটি অস্বাভাবিক লম্বা, তাই পুরোটা দেখা যায়নি"));
+        items.push(Item::new(Severity::Warning, t("তালিকাটি অস্বাভাবিক লম্বা, তাই পুরোটা দেখা যায়নি", "The list is unusually long, so not all of it was checked")));
     }
     if let Some(out) = f["signed_out_users"].as_array().filter(|o| !o.is_empty()) {
         let names: Vec<&str> = out.iter().filter_map(Value::as_str).take(10).collect();
         items.push(Item::new(
             Severity::Fine,
-            format!("{} জন লগইন করা ছিলেন না, তাই তাঁদের অংশ দেখা যায়নি: {}", bn(out.len()), names.join(", ")),
+            tf!("{} জন লগইন করা ছিলেন না, তাই তাঁদের অংশ দেখা যায়নি: {}", "Not signed in, so their part was not checked ({}): {}", num(out.len()), names.join(", ")),
         ));
     }
     Some(items)
@@ -215,7 +217,7 @@ pub fn script_files(f: &Value, ctx: &Ctx) -> RuleResult {
     }
     let more = f["count"].as_u64()?.saturating_sub(files.len() as u64);
     if more > 0 {
-        items.push(Item::new(Severity::Warning, format!("আরও {}টি ফাইল আছে", bn(more))));
+        items.push(Item::new(Severity::Warning, tf!("আরও {}টি ফাইল আছে", "{} more files", num(more))));
     }
     by_worst(items, "none", "some", "started")
 }
@@ -236,7 +238,7 @@ pub fn raise_started(report: &Report, result: RuleResult) -> RuleResult {
         let path = paths.iter().filter(|p| i.text.starts_with(**p)).max_by_key(|p| p.len()).map_or(String::new(), |p| p.to_lowercase());
         if !path.is_empty() && started.iter().any(|c| c.contains(&path)) {
             i.severity = Severity::Critical;
-            i.text.push_str("। এটি নিজে নিজে চালু হয়।");
+            i.text.push_str(t("। এটি নিজে নিজে চালু হয়।", ". It starts by itself."));
         }
     }
     by_worst(items, "none", "some", "started")
@@ -255,11 +257,11 @@ pub fn shortcut_worm(f: &Value, ctx: &Ctx) -> RuleResult {
     let mut items = vec![];
     for s in f["services"].as_array()? {
         let name = text(s, "name");
-        let mut item = Item::new(Critical, format!("ভাইরাসের মতো নামের service: {name} {}", text(s, "dll")));
+        let mut item = Item::new(Critical, tf!("ভাইরাসের মতো নামের service: {name} {}", "Service with a virus-like name: {name} {}", text(s, "dll")));
         // Only a name of exactly this shape goes into a command.
         if worm_name(name) {
             item.command = Some(Command {
-                text: "Offline scan-এর পরও service-টি থাকলে মুছুন".into(),
+                text: t("Offline scan-এর পরও service-টি থাকলে মুছুন", "Delete the service if it is still there after the offline scan").into(),
                 risk: Risk::Danger,
                 command: format!("sc.exe stop {name} & sc.exe delete {name}"),
                 undo: None,
@@ -269,21 +271,21 @@ pub fn shortcut_worm(f: &Value, ctx: &Ctx) -> RuleResult {
         items.push(item);
     }
     if f["fake_windows"].as_bool()? {
-        items.push(Item::new(Critical, "নামের শেষে ফাঁকা জায়গাসহ একটি নকল \"C:\\Windows \" ফোল্ডার আছে। হাতে মুছতে যাবেন না, আসল Windows মুছে যেতে পারে।"));
+        items.push(Item::new(Critical, t("নামের শেষে ফাঁকা জায়গাসহ একটি নকল \"C:\\Windows \" ফোল্ডার আছে। হাতে মুছতে যাবেন না, আসল Windows মুছে যেতে পারে।", "There is a fake \"C:\\Windows \" folder with a space at the end of its name. Do not delete it by hand: you could delete the real Windows.")));
     }
     for p in f["files"].as_array()? {
-        items.push(Item::new(Critical, format!("কয়েন মাইনারের চেনা ফাইল: {}", p.as_str()?)));
+        items.push(Item::new(Critical, tf!("কয়েন মাইনারের চেনা ফাইল: {}", "Known coin miner file: {}", p.as_str()?)));
     }
     for d in f["drives"].as_array()? {
         let drive = text(d, "drive");
         let (links, miner) = (d["bad_shortcuts"].as_array()?, d["miner_files"].as_array()?);
         if !links.is_empty() || !miner.is_empty() {
             let names: Vec<&str> = links.iter().chain(miner).filter_map(Value::as_str).take(5).collect();
-            let mut item = Item::new(Critical, format!("{drive} পেনড্রাইভে ভাইরাসের লক্ষণ: {}", names.join("; ")));
+            let mut item = Item::new(Critical, tf!("{drive} পেনড্রাইভে ভাইরাসের লক্ষণ: {}", "Signs of a virus on USB drive {drive} {}", names.join("; ")));
             item.kind = "usb";
             items.push(item);
         } else if d["read"] != true {
-            items.push(Item::new(Severity::Unknown, format!("{drive} পেনড্রাইভটি পড়া যায়নি")));
+            items.push(Item::new(Severity::Unknown, tf!("{drive} পেনড্রাইভটি পড়া যায়নি", "USB drive {drive} could not be read")));
         }
     }
     // One weak sign is a warning. Two different ones together are not a coincidence.
@@ -291,11 +293,11 @@ pub fn shortcut_worm(f: &Value, ctx: &Ctx) -> RuleResult {
     for p in f["processes"].as_array()? {
         let command = text(p, "command");
         let script = if p["script"].is_object() { identity(&p["script"]) } else { String::new() };
-        let item = Item::new(Warning, format!("এখন চলছে: {} {command}", text(p, "name")));
+        let item = Item::new(Warning, tf!("এখন চলছে: {} {command}", "Running now: {} {command}", text(p, "name")));
         weak.push(ctx.known("sec.shortcut_worm", sha256_hex(format!("{}\n{script}", norm(command))), item));
     }
     if f["tor_port"].as_bool()? {
-        weak.push(ctx.known("sec.shortcut_worm", "tor-port".into(), Item::new(Warning, "Tor নেটওয়ার্কের পোর্ট (9050) খোলা আছে")));
+        weak.push(ctx.known("sec.shortcut_worm", "tor-port".into(), Item::new(Warning, t("Tor নেটওয়ার্কের পোর্ট (9050) খোলা আছে", "The Tor network port (9050) is open"))));
     }
     let script_runs = weak.iter().any(|i| i.severity == Warning && i.key.as_deref() != Some("tor-port"));
     let tor = weak.iter().any(|i| i.severity == Warning && i.key.as_deref() == Some("tor-port"));
@@ -320,7 +322,7 @@ pub fn signatures(f: &Value, ctx: &Ctx) -> RuleResult {
     let items = vec![Item::new(
         Severity::Fine,
         // Defender answers 65535 when it has no list at all.
-        if age > 10_000 { "ভাইরাসের কোনো তালিকা নেই".into() } else { format!("তালিকার বয়স {} দিন", bn(age)) },
+        if age > 10_000 { t("ভাইরাসের কোনো তালিকা নেই", "There is no virus list at all").into() } else { tf!("তালিকার বয়স {} দিন", "Age of the list in days: {}", num(age)) },
     )];
     Some(if age > ctx.limits.signature_critical_days {
         ("very_old", Severity::Critical, items)
@@ -333,25 +335,25 @@ pub fn signatures(f: &Value, ctx: &Ctx) -> RuleResult {
 
 pub fn remote_tools(f: &Value, ctx: &Ctx) -> RuleResult {
     let mut items = vec![];
-    for t in f["tools"].as_array()? {
-        let name = t["name"].as_str()?;
-        let running = if t["running"] == true { "এখন চলছে" } else { "ইনস্টল আছে, এখন চলছে না" };
-        let who = if signed(&t["file"]) { format!(", কোম্পানি: {}", signer_name(&t["file"])) } else { String::new() };
+    for tool in f["tools"].as_array()? {
+        let name = tool["name"].as_str()?;
+        let running = if tool["running"] == true { t("এখন চলছে", "running now") } else { t("ইনস্টল আছে, এখন চলছে না", "installed, not running now") };
+        let who = if signed(&tool["file"]) { tf!(", কোম্পানি: {}", ", company: {}", signer_name(&tool["file"])) } else { String::new() };
         let mut item = Item::new(Severity::Warning, format!("{name}: {running}{who}"));
         // The owner manages every PC with MeshCentral. A second agent would be someone else's.
         if name == "MeshCentral agent" {
-            if t["services"].as_u64().unwrap_or(0) <= 1 {
+            if tool["services"].as_u64().unwrap_or(0) <= 1 {
                 item.severity = Severity::Fine;
             } else {
-                item.text = format!("{name}: একটির বেশি পাওয়া গেছে");
+                item.text = tf!("{name}: একটির বেশি পাওয়া গেছে", "{name}: more than one was found");
             }
         }
         // A tool that is only installed has no file to look at, so its name must do.
-        let id = if t["file"].is_object() { identity(&t["file"]) } else { "installed".into() };
-        items.push(ctx.known("sec.remote_tools", format!("{name}|{id}|{}", t["services"]), item));
+        let id = if tool["file"].is_object() { identity(&tool["file"]) } else { "installed".into() };
+        items.push(ctx.known("sec.remote_tools", format!("{name}|{id}|{}", tool["services"]), item));
     }
     if f["rdp"].as_bool()? {
-        let mut item = Item::new(Severity::Warning, "Windows Remote Desktop (RDP) চালু আছে");
+        let mut item = Item::new(Severity::Warning, t("Windows Remote Desktop (RDP) চালু আছে", "Windows Remote Desktop (RDP) is on"));
         item.kind = "rdp";
         items.push(ctx.known("sec.remote_tools", "rdp".into(), item));
     }
@@ -365,13 +367,13 @@ pub fn admins(f: &Value, ctx: &Ctx) -> RuleResult {
         let (name, sid) = (m["name"].as_str()?, m["sid"].as_str()?);
         let local = m["local"].as_bool()?;
         if !m["enabled"].as_bool()? {
-            items.push(Item::new(Severity::Fine, format!("{name}: account বন্ধ আছে")));
+            items.push(Item::new(Severity::Fine, tf!("{name}: account বন্ধ আছে", "{name}: the account is disabled")));
             continue;
         }
         let what = if name.starts_with("S-1-12-1-") {
-            " (Microsoft Entra ID-র role বা account)"
+            t(" (Microsoft Entra ID-র role বা account)", " (a Microsoft Entra ID role or account)")
         } else if name.starts_with("S-1-") {
-            " (নাম পাওয়া যায়নি, হয়তো মুছে ফেলা account)"
+            t(" (নাম পাওয়া যায়নি, হয়তো মুছে ফেলা account)", " (no name found, maybe a deleted account)")
         } else {
             ""
         };
@@ -400,12 +402,12 @@ pub fn hardening(f: &Value, ctx: &Ctx) -> RuleResult {
             off.push(text(p, "profile"));
         }
     }
-    add("firewall", !off.is_empty(), Critical, format!("Firewall বন্ধ: {}", off.join(", ")), "Firewall চালু আছে");
+    add("firewall", !off.is_empty(), Critical, tf!("Firewall বন্ধ: {}", "Firewall is off: {}", off.join(", ")), t("Firewall চালু আছে", "Firewall is on"));
     // Windows treats a missing value as on for UAC and for script files.
-    add("uac", f["uac"].as_i64() == Some(0), Critical, "UAC বন্ধ। যেকোনো প্রোগ্রাম না জিজ্ঞেস করেই admin হতে পারে".into(), "UAC চালু আছে");
-    add("autorun", f["autorun"].as_i64() != Some(255), Warning, "পেনড্রাইভের AutoRun পুরোপুরি বন্ধ করা নেই".into(), "AutoRun বন্ধ আছে");
-    add("wsh", !matches!(f["wsh"].as_i64(), Some(0)) && f["wsh"].as_str() != Some("0"), Warning, "VBS ও JS স্ক্রিপ্ট চলতে পারে। শর্টকাট ভাইরাস এগুলোই ব্যবহার করে".into(), "VBS ও JS স্ক্রিপ্ট বন্ধ আছে");
-    add("smb1", f["smb1"].as_bool()?, Warning, "পুরোনো ফাইল শেয়ারিং (SMB1) চালু আছে".into(), "SMB1 বন্ধ আছে");
+    add("uac", f["uac"].as_i64() == Some(0), Critical, t("UAC বন্ধ। যেকোনো প্রোগ্রাম না জিজ্ঞেস করেই admin হতে পারে", "UAC is off. Any program can become admin without asking").into(), t("UAC চালু আছে", "UAC is on"));
+    add("autorun", f["autorun"].as_i64() != Some(255), Warning, t("পেনড্রাইভের AutoRun পুরোপুরি বন্ধ করা নেই", "AutoRun for USB drives is not fully off").into(), t("AutoRun বন্ধ আছে", "AutoRun is off"));
+    add("wsh", !matches!(f["wsh"].as_i64(), Some(0)) && f["wsh"].as_str() != Some("0"), Warning, t("VBS ও JS স্ক্রিপ্ট চলতে পারে। শর্টকাট ভাইরাস এগুলোই ব্যবহার করে", "VBS and JS scripts can run. The shortcut virus uses them").into(), t("VBS ও JS স্ক্রিপ্ট বন্ধ আছে", "VBS and JS scripts are off"));
+    add("smb1", f["smb1"].as_bool()?, Warning, t("পুরোনো ফাইল শেয়ারিং (SMB1) চালু আছে", "Old file sharing (SMB1) is on").into(), t("SMB1 বন্ধ আছে", "SMB1 is off"));
     by_worst(items, "good", "weak", "off")
 }
 
