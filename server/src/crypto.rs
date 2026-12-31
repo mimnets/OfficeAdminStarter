@@ -67,7 +67,7 @@ pub fn load_or_create_cert(dir: &Path, ip: IpAddr) -> io::Result<TlsFiles> {
     let (cert_path, key_path) = (dir.join("cert.pem"), dir.join("key.pem"));
     if !cert_path.exists() && !key_path.exists() {
         let mut p = CertificateParams::default();
-        p.distinguished_name.push(DnType::CommonName, format!("OfficeScan {ip}"));
+        p.distinguished_name.push(DnType::CommonName, format!("OfficeAdminStarter {ip}"));
         p.subject_alt_names = vec![SanType::IpAddress(ip)];
         p.key_usages = vec![KeyUsagePurpose::DigitalSignature];
         p.extended_key_usages = vec![ExtendedKeyUsagePurpose::ServerAuth];

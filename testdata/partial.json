@@ -1,0 +1,75 @@
+{
+  "schema": 1,
+  "device_id": "11111111-1111-4111-8111-111111111111",
+  "collector_version": "0.1.0",
+  "started_at": "2026-12-31T07:03:17Z",
+  "finished_at": "2026-12-31T07:04:40Z",
+  "kind": "quick",
+  "is_admin": true,
+  "os": {
+    "caption": "Microsoft Windows 11 Pro",
+    "build": "26100.1",
+    "arch": "AMD64"
+  },
+  "software": [],
+  "report_id": "aaaaaaaa-0000-4000-8000-000000000003",
+  "hostname": "PC-12",
+  "checks": [
+    {
+      "id": "sec.defender.realtime",
+      "state": "ran",
+      "ms": 200,
+      "error": null,
+      "facts": {
+        "available": true,
+        "enabled": true,
+        "mode": "Normal",
+        "service": "Running",
+        "other_antivirus": []
+      }
+    },
+    {
+      "id": "sec.defender.threats",
+      "state": "timeout",
+      "ms": 200,
+      "error": "timed out after 45 s",
+      "facts": null
+    },
+    {
+      "id": "sec.defender.exclusions",
+      "state": "failed",
+      "ms": 200,
+      "error": "Defender does not show the exclusions.",
+      "facts": null
+    },
+    {
+      "id": "sys.disk_space",
+      "state": "ran",
+      "ms": 200,
+      "error": null,
+      "facts": {
+        "drives": [
+          {
+            "drive": "C:",
+            "free_bytes": 26843545600,
+            "total_bytes": 254476812288
+          },
+          {
+            "drive": "D:",
+            "free_bytes": 322122547200,
+            "total_bytes": 751619276800
+          }
+        ]
+      }
+    },
+    {
+      "id": "win.future_check",
+      "state": "ran",
+      "ms": 200,
+      "error": null,
+      "facts": {
+        "x": 1
+      }
+    }
+  ]
+}

@@ -6,10 +6,10 @@ use serde_json::json;
 use zip::{ZipWriter, write::SimpleFileOptions};
 
 pub const FILES: &[(&str, &str)] = &[
-    ("Install-OfficeScan.ps1", include_str!("../../client/Install-OfficeScan.ps1")),
-    ("Uninstall-OfficeScan.ps1", include_str!("../../client/Uninstall-OfficeScan.ps1")),
-    ("Invoke-OfficeScan.ps1", include_str!("../../client/Invoke-OfficeScan.ps1")),
-    ("OfficeScan.Common.ps1", include_str!("../../client/OfficeScan.Common.ps1")),
+    ("Install-OfficeAdminStarter.ps1", include_str!("../../client/Install-OfficeAdminStarter.ps1")),
+    ("Uninstall-OfficeAdminStarter.ps1", include_str!("../../client/Uninstall-OfficeAdminStarter.ps1")),
+    ("Invoke-OfficeAdminStarter.ps1", include_str!("../../client/Invoke-OfficeAdminStarter.ps1")),
+    ("OfficeAdminStarter.Common.ps1", include_str!("../../client/OfficeAdminStarter.Common.ps1")),
     ("checks/sec.defender.realtime.ps1", include_str!("../../client/checks/sec.defender.realtime.ps1")),
     ("checks/sec.defender.threats.ps1", include_str!("../../client/checks/sec.defender.threats.ps1")),
     ("checks/sec.defender.exclusions.ps1", include_str!("../../client/checks/sec.defender.exclusions.ps1")),
@@ -49,7 +49,7 @@ mod tests {
         z.by_name("enrol.json").unwrap().read_to_string(&mut s).unwrap();
         assert!(s.contains("secret"));
         s.clear();
-        z.by_name("Invoke-OfficeScan.ps1").unwrap().read_to_string(&mut s).unwrap();
+        z.by_name("Invoke-OfficeAdminStarter.ps1").unwrap().read_to_string(&mut s).unwrap();
         assert_eq!(s.matches('\n').count(), s.matches("\r\n").count());
     }
 }

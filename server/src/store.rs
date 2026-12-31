@@ -1,8 +1,8 @@
 use std::path::Path;
 
 use sqlx::{
-    SqlitePool,
-    sqlite::{SqliteConnectOptions, SqliteJournalMode, SqlitePoolOptions, SqliteSynchronous},
+    FromRow, Row, SqlitePool,
+    sqlite::{SqliteConnectOptions, SqliteJournalMode, SqlitePoolOptions, SqliteRow, SqliteSynchronous},
 };
 
 use crate::{crypto::sha256_hex, fmt::now, report::Report};
@@ -13,7 +13,7 @@ pub struct Store {
     pool: SqlitePool,
 }
 
-#[derive(Debug, Clone, sqlx::FromRow)]
+#[derive(Debug, Clone)]
 pub struct Device {
     pub id: i64,
     pub device_uuid: String,
@@ -23,14 +23,14 @@ pub struct Device {
     pub created_at: i64,
 }
 
-#[derive(Debug, Clone, sqlx::FromRow)]
+#[derive(Debug, Clone)]
 pub struct Token {
     pub id: i64,
     pub created_at: i64,
     pub expires_at: i64,
 }
 
-#[derive(Debug, Clone, sqlx::FromRow)]
+#[derive(Debug, Clone)]
 pub struct StoredReport {
     pub received_at: i64,
     pub json: String,
@@ -50,6 +50,45 @@ const DEVICE: &str = "SELECT id, device_uuid, hostname, label, status, created_a
 const MAX_REPORTS_PER_DAY: i64 = 100;
 const MAX_PENDING: i64 = 100;
 
+/// Database changes in order. Never edit an old one: add a new file and a new line.
+const MIGRATIONS: &[&str] = &[include_str!("../migrations/0001_init.sql")];
+
+async fn migrate(pool: &SqlitePool) -> Result<()> {
+    let done: i64 = sqlx::query_scalar("PRAGMA user_version").fetch_one(pool).await?;
+    for (i, sql) in MIGRATIONS.iter().enumerate().skip(done.max(0) as usize) {
+        let mut tx = pool.begin().await?;
+        sqlx::raw_sql(*sql).execute(&mut *tx).await?;
+        sqlx::raw_sql(sqlx::AssertSqlSafe(format!("PRAGMA user_version = {}", i + 1))).execute(&mut *tx).await?;
+        tx.commit().await?;
+    }
+    Ok(())
+}
+
+impl<'r> FromRow<'r, SqliteRow> for Device {
+    fn from_row(r: &'r SqliteRow) -> Result<Self> {
+        Ok(Self {
+            id: r.try_get("id")?,
+            device_uuid: r.try_get("device_uuid")?,
+            hostname: r.try_get("hostname")?,
+            label: r.try_get("label")?,
+            status: r.try_get("status")?,
+            created_at: r.try_get("created_at")?,
+        })
+    }
+}
+
+impl<'r> FromRow<'r, SqliteRow> for Token {
+    fn from_row(r: &'r SqliteRow) -> Result<Self> {
+        Ok(Self { id: r.try_get("id")?, created_at: r.try_get("created_at")?, expires_at: r.try_get("expires_at")? })
+    }
+}
+
+impl<'r> FromRow<'r, SqliteRow> for StoredReport {
+    fn from_row(r: &'r SqliteRow) -> Result<Self> {
+        Ok(Self { received_at: r.try_get("received_at")?, json: r.try_get("json")? })
+    }
+}
+
 impl Store {
     pub async fn open(path: &Path) -> Result<Self> {
         let options = SqliteConnectOptions::new()
@@ -60,7 +99,7 @@ impl Store {
             .foreign_keys(true)
             .busy_timeout(std::time::Duration::from_secs(10));
         let pool = SqlitePoolOptions::new().max_connections(4).connect_with(options).await?;
-        sqlx::migrate!("./migrations").run(&pool).await?;
+        migrate(&pool).await?;
         Ok(Self { pool })
     }
 

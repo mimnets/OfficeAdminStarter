@@ -1,0 +1,36 @@
+[Unit]
+Description=OfficeAdminStarter server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+ExecStart=/opt/officeadminstarter/officeadminstarter-server /etc/officeadminstarter/config.toml
+User=officeadminstarter
+Group=officeadminstarter
+Restart=on-failure
+RestartSec=3
+UMask=0077
+
+StateDirectory=officeadminstarter
+StateDirectoryMode=0700
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+MemoryMax=600M
+
+[Install]
+WantedBy=multi-user.target

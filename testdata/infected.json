@@ -1,0 +1,97 @@
+{
+  "schema": 1,
+  "device_id": "11111111-1111-4111-8111-111111111111",
+  "collector_version": "0.1.0",
+  "started_at": "2026-12-31T07:03:17Z",
+  "finished_at": "2026-12-31T07:04:40Z",
+  "kind": "quick",
+  "is_admin": true,
+  "os": {
+    "caption": "Microsoft Windows 11 Pro",
+    "build": "26100.1",
+    "arch": "AMD64"
+  },
+  "software": [],
+  "report_id": "aaaaaaaa-0000-4000-8000-000000000002",
+  "hostname": "PC-07",
+  "checks": [
+    {
+      "id": "sec.defender.realtime",
+      "state": "ran",
+      "ms": 200,
+      "error": null,
+      "facts": {
+        "available": true,
+        "enabled": false,
+        "mode": "Normal",
+        "service": "Running",
+        "other_antivirus": []
+      }
+    },
+    {
+      "id": "sec.defender.threats",
+      "state": "ran",
+      "ms": 200,
+      "error": null,
+      "facts": {
+        "threats": [
+          {
+            "id": "2147519003",
+            "name": "Virus:DOS/EICAR_Test_File",
+            "active": false,
+            "executed": true
+          }
+        ],
+        "detections": [
+          {
+            "threat_id": "2147519003",
+            "name": "Virus:DOS/EICAR_Test_File",
+            "time": "2026-12-30T05:10:00Z",
+            "resources": [
+              "file:_E:\\রিপোর্ট.lnk"
+            ],
+            "action_success": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "sec.defender.exclusions",
+      "state": "ran",
+      "ms": 200,
+      "error": null,
+      "facts": {
+        "paths": [
+          "C:\\Users\\Public",
+          "C:\\",
+          "D:\\Accounts\\Tally",
+          "D:\\a'b & calc"
+        ],
+        "processes": [],
+        "extensions": [
+          "vbs"
+        ]
+      }
+    },
+    {
+      "id": "sys.disk_space",
+      "state": "ran",
+      "ms": 200,
+      "error": null,
+      "facts": {
+        "drives": [
+          {
+            "drive": "C:",
+            "free_bytes": 9663676416,
+            "total_bytes": 254476812288
+          },
+          {
+            "drive": "D:",
+            "free_bytes": 322122547200,
+            "total_bytes": 751619276800
+          }
+        ]
+      }
+    }
+  ]
+}

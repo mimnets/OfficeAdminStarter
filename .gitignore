@@ -4,3 +4,4 @@
 /deploy/site.env
 /dev-data/
 *.zip
+/client/private/

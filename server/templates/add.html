@@ -9,7 +9,7 @@
 <section class="panel">
   <h2>১. ফাইলটি নামান</h2>
   <p>এক ফাইল দিয়েই সব পিসিতে ইনস্টল করা যাবে। এটি {{ days }} দিন কাজ করবে।</p>
-  <form method="post" action="/add/zip"><input type="hidden" name="csrf" value="{{ csrf }}"><button>OfficeScan-client.zip নামান</button></form>
+  <form method="post" action="/add/zip"><input type="hidden" name="csrf" value="{{ csrf }}"><button>OfficeAdminStarter-client.zip নামান</button></form>
   <p class="notice warning">ফাইলটির ভেতরে পিসি যোগ করার গোপন কোড আছে। কাউকে মেইল করবেন না, শেয়ার ফোল্ডারেও রাখবেন না।</p>
 </section>
 
@@ -18,7 +18,7 @@
   <ol>
     <li>MeshCentral-এ পিসিটি খুলুন, তারপর <strong>Files</strong> ট্যাবে যান।</li>
     <li><code lang="en">C:\Program Files</code> ফোল্ডারে ঢুকুন। অন্য কোথাও রাখবেন না।</li>
-    <li>সেখানে <code lang="en">OfficeScan-client.zip</code> upload করুন। নাম বদলাবেন না।</li>
+    <li>সেখানে <code lang="en">OfficeAdminStarter-client.zip</code> upload করুন। নাম বদলাবেন না।</li>
   </ol>
 </section>
 
@@ -32,7 +32,7 @@
 <section class="panel">
   <h2>পরে আবার স্ক্যান করতে</h2>
   {% call cmd::plain_command(scan) %}{% endcall %}
-  <details class="undo"><summary>পিসি থেকে OfficeScan মুছে ফেলতে চাইলে</summary>
+  <details class="undo"><summary>পিসি থেকে OfficeAdminStarter মুছে ফেলতে চাইলে</summary>
     {% call cmd::plain_command(uninstall) %}{% endcall %}
   </details>
 </section>

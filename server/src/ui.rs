@@ -24,11 +24,11 @@ use crate::{
 
 const TOKEN_DAYS: i64 = 7;
 
-pub const INSTALL_COMMAND: &str = r#"powershell -NoProfile -ExecutionPolicy Bypass -Command "Expand-Archive -LiteralPath 'C:\Program Files\OfficeScan-client.zip' -DestinationPath 'C:\Program Files\OfficeScan' -Force -ErrorAction Stop; & 'C:\Program Files\OfficeScan\Install-OfficeScan.ps1'""#;
+pub const INSTALL_COMMAND: &str = r#"powershell -NoProfile -ExecutionPolicy Bypass -Command "Expand-Archive -LiteralPath 'C:\Program Files\OfficeAdminStarter-client.zip' -DestinationPath 'C:\Program Files\OfficeAdminStarter' -Force -ErrorAction Stop; & 'C:\Program Files\OfficeAdminStarter\Install-OfficeAdminStarter.ps1'""#;
 pub const SCAN_COMMAND: &str =
-    r#"powershell -NoProfile -ExecutionPolicy Bypass -File "C:\Program Files\OfficeScan\Invoke-OfficeScan.ps1""#;
+    r#"powershell -NoProfile -ExecutionPolicy Bypass -File "C:\Program Files\OfficeAdminStarter\Invoke-OfficeAdminStarter.ps1""#;
 pub const UNINSTALL_COMMAND: &str =
-    r#"powershell -NoProfile -ExecutionPolicy Bypass -File "C:\Program Files\OfficeScan\Uninstall-OfficeScan.ps1""#;
+    r#"powershell -NoProfile -ExecutionPolicy Bypass -File "C:\Program Files\OfficeAdminStarter\Uninstall-OfficeAdminStarter.ps1""#;
 
 type Page = Result<Response, Response>;
 
@@ -601,7 +601,7 @@ pub async fn make_zip(State(app): State<App>, s: Session, Form(f): Form<CsrfForm
     Ok((
         [
             (header::CONTENT_TYPE, "application/zip"),
-            (header::CONTENT_DISPOSITION, "attachment; filename=\"OfficeScan-client.zip\""),
+            (header::CONTENT_DISPOSITION, "attachment; filename=\"OfficeAdminStarter-client.zip\""),
         ],
         zip,
     )

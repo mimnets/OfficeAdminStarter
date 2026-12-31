@@ -1,9 +1,9 @@
-# Invoke-OfficeScan.ps1 - checks this PC and sends the facts to the OfficeScan server.
+# Invoke-OfficeAdminStarter.ps1 - checks this PC and sends the facts to the OfficeAdminStarter server.
 # READ ONLY: it changes nothing on the PC, apart from its own log in the "private" folder.
 # Run from MeshCentral Terminal (as SYSTEM):
-#   powershell -NoProfile -ExecutionPolicy Bypass -File "C:\Program Files\OfficeScan\Invoke-OfficeScan.ps1"
+#   powershell -NoProfile -ExecutionPolicy Bypass -File "C:\Program Files\OfficeAdminStarter\Invoke-OfficeAdminStarter.ps1"
 # Exit codes: 0 = sent, 1 = sent but some checks failed, 2 = not sent.
-. (Join-Path $PSScriptRoot 'OfficeScan.Common.ps1')
+. (Join-Path $PSScriptRoot 'OfficeAdminStarter.Common.ps1')
 $native = Get-NativePowerShell
 if ($native) { & $native -NoProfile -ExecutionPolicy Bypass -File $PSCommandPath; exit $LASTEXITCODE }
 
@@ -51,8 +51,8 @@ function Invoke-Check([string]$Id, [int]$TimeoutSeconds) {
 
 $exit = 2
 try {
-    $config = Read-OfficeScanConfig
-    if (-not $config -or -not $config.key) { throw 'OfficeScan is not installed on this PC. Run the install command from the web page.' }
+    $config = Read-OfficeAdminStarterConfig
+    if (-not $config -or -not $config.key) { throw 'OfficeAdminStarter is not installed on this PC. Run the install command from the web page.' }
     $admin = Test-Administrator
     if (-not $admin) { Write-Output 'WARNING: not running as Administrator. Results will be incomplete.' }
 
@@ -82,7 +82,7 @@ try {
         checks            = $results
         software          = @()
     }
-    $answer = Send-OfficeScanJson $config.server_url $config.cert_sha256 $config.key '/api/v1/reports' $report
+    $answer = Send-OfficeAdminStarterJson $config.server_url $config.cert_sha256 $config.key '/api/v1/reports' $report
     if ($answer.Ok) {
         $exit = if ($bad.Count) { 1 } else { 0 }
         $line = 'OK: report sent. {0} critical, {1} warnings, {2} unknown.' -f [int]$answer.Data.critical, [int]$answer.Data.warnings, [int]$answer.Data.unknown

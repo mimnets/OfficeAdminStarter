@@ -5,10 +5,10 @@ use std::{
 };
 
 use axum_server::tls_rustls::RustlsConfig;
-use officescan_server::{Inner, auth::Limiter, config::Config, crypto, guides::Guides, router, store::Store};
+use officeadminstarter_server::{Inner, auth::Limiter, config::Config, crypto, guides::Guides, router, store::Store};
 
-const HELP: &str = "officescan-server <config.toml>                  start the server
-officescan-server <config.toml> reset-password   forget the password; restart the server to get a new setup code";
+const HELP: &str = "officeadminstarter-server <config.toml>                  start the server
+officeadminstarter-server <config.toml> reset-password   forget the password; restart the server to get a new setup code";
 
 type Error = Box<dyn std::error::Error + Send + Sync>;
 
@@ -31,13 +31,16 @@ async fn main() -> Result<(), Error> {
     };
     let config = Config::load(path)?;
     std::fs::create_dir_all(&config.data_dir)?;
-    let store = Store::open(&config.data_dir.join("officescan.db")).await?;
+    let store = Store::open(&config.data_dir.join("officeadminstarter.db")).await?;
     if action.is_some() {
         store.clear_password().await?;
         println!("The password is removed. Restart the server, then read the new setup code from its log.");
         return Ok(());
     }
 
+    // ring builds everywhere without extra tools. It is marked deprecated only because it has no
+    // post-quantum key exchange, and Windows PowerShell 5.1 could not use that anyway.
+    #[allow(deprecated)]
     rustls::crypto::ring::default_provider().install_default().map_err(|_| "TLS setup failed")?;
     let tls = crypto::load_or_create_cert(&config.data_dir, config.public_ip)?;
     let rustls_config = RustlsConfig::from_pem(tls.cert_pem, tls.key_pem).await?;

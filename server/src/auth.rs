@@ -15,7 +15,7 @@ use crate::App;
 
 pub const IDLE_SECONDS: i64 = 30 * 60;
 pub const MAX_SECONDS: i64 = 12 * 3600;
-const COOKIE: &str = "__Host-officescan";
+const COOKIE: &str = "__Host-officeadminstarter";
 
 /// Counts failed logins and failed enrolments for each address.
 #[derive(Default)]

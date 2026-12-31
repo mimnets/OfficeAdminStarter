@@ -83,6 +83,8 @@ code { font-family: Consolas, "Cascadia Mono", monospace; font-size: .92rem; ove
 @media (max-width: 40rem) {
   .tiles { grid-template-columns: repeat(2, 1fr); }
   .copy-row { flex-direction: column; }
+  .bar nav { order: 3; flex-basis: 100%; }
+  .bar form { margin-left: auto; }
   .pcs, .pcs tbody, .pcs tr, .pcs td { display: block; }
   .pcs thead { display: none; }
   .pcs tr { border-top: 1px solid var(--line); padding: .6rem .9rem; }
