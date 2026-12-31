@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "device_id": "11111111-1111-4111-8111-111111111111",
-  "collector_version": "0.1.0",
+  "collector_version": "0.2.0",
   "started_at": "2026-12-31T07:03:17Z",
   "finished_at": "2026-12-31T07:04:40Z",
   "kind": "quick",
@@ -71,6 +71,227 @@
         "extensions": [
           "vbs"
         ]
+      }
+    },
+    {
+      "id": "sec.defender.signatures",
+      "state": "ran",
+      "ms": 200,
+      "error": null,
+      "facts": {
+        "age_days": 20,
+        "updated": null
+      }
+    },
+    {
+      "id": "sec.shortcut_worm",
+      "state": "ran",
+      "ms": 200,
+      "error": null,
+      "facts": {
+        "services": [
+          {
+            "name": "u123456",
+            "dll": "C:\\Windows\\System32\\u123456.dll",
+            "path": "svchost.exe -k DcomLaunch"
+          }
+        ],
+        "unread_services": 0,
+        "fake_windows": true,
+        "files": [],
+        "processes": [],
+        "tor_port": false,
+        "drives": [
+          {
+            "drive": "E:",
+            "bad_shortcuts": [
+              "USB Drive.lnk"
+            ],
+            "miner_files": [
+              "E:\\sysvolume\\u111111.bat"
+            ],
+            "read": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "sec.startup.tasks",
+      "state": "ran",
+      "ms": 200,
+      "error": null,
+      "facts": {
+        "total": 150,
+        "count": 1,
+        "entries": [
+          {
+            "name": "\\Office Backup",
+            "user": "SYSTEM",
+            "command": "D:\\Tools\\backup.bat",
+            "arguments": "",
+            "enabled": true,
+            "file": {
+              "path": "D:\\Tools\\backup.bat",
+              "exists": true,
+              "signature": "NotSigned",
+              "signer": null,
+              "sha256": "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd"
+            },
+            "script": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "sec.startup.registry",
+      "state": "ran",
+      "ms": 200,
+      "error": null,
+      "facts": {
+        "count": 2,
+        "entries": [
+          {
+            "name": "SecurityHealth",
+            "user": "",
+            "command": "C:\\Windows\\System32\\SecurityHealthSystray.exe",
+            "arguments": "",
+            "file": {
+              "path": "C:\\Windows\\System32\\SecurityHealthSystray.exe",
+              "exists": true,
+              "signature": "Valid",
+              "signer": "CN=Microsoft Windows, O=Microsoft Corporation, L=Redmond, S=Washington, C=US",
+              "sha256": null
+            },
+            "script": null
+          },
+          {
+            "name": "Updater",
+            "user": "Karim",
+            "command": "C:\\Windows\\System32\\wscript.exe C:\\Users\\Public\\update.vbs",
+            "arguments": "",
+            "file": {
+              "path": "C:\\Windows\\System32\\wscript.exe",
+              "exists": true,
+              "signature": "Valid",
+              "signer": "CN=Microsoft Windows, O=Microsoft Corporation, L=Redmond, S=Washington, C=US",
+              "sha256": null
+            },
+            "script": {
+              "path": "C:\\Users\\Public\\update.vbs",
+              "exists": true,
+              "signature": "NotSigned",
+              "signer": null,
+              "sha256": "abababababababababababababababababababababababababababababababab"
+            }
+          }
+        ],
+        "signed_out_users": [
+          "Rahim"
+        ]
+      }
+    },
+    {
+      "id": "sec.startup.folders",
+      "state": "ran",
+      "ms": 200,
+      "error": null,
+      "facts": {
+        "count": 0,
+        "entries": []
+      }
+    },
+    {
+      "id": "sec.files.scripts",
+      "state": "ran",
+      "ms": 200,
+      "error": null,
+      "facts": {
+        "count": 1,
+        "files": [
+          {
+            "path": "C:\\Users\\Public\\update.vbs",
+            "exists": true,
+            "signature": "NotSigned",
+            "signer": null,
+            "sha256": "abababababababababababababababababababababababababababababababab",
+            "modified": "2026-12-29T05:00:00Z"
+          }
+        ]
+      }
+    },
+    {
+      "id": "sec.remote_tools",
+      "state": "ran",
+      "ms": 200,
+      "error": null,
+      "facts": {
+        "tools": [
+          {
+            "name": "AnyDesk",
+            "running": true,
+            "sources": [
+              "service"
+            ],
+            "services": 1,
+            "file": {
+              "path": "C:\\Program Files (x86)\\AnyDesk\\AnyDesk.exe",
+              "exists": true,
+              "signature": "Valid",
+              "signer": "CN=AnyDesk Software GmbH, O=AnyDesk Software GmbH, C=DE",
+              "sha256": null
+            }
+          }
+        ],
+        "rdp": true
+      }
+    },
+    {
+      "id": "sec.admins",
+      "state": "ran",
+      "ms": 200,
+      "error": null,
+      "facts": {
+        "members": [
+          {
+            "name": "PC\\Administrator",
+            "sid": "S-1-5-21-1-2-3-500",
+            "local": true,
+            "enabled": false
+          },
+          {
+            "name": "PC\\Karim",
+            "sid": "S-1-5-21-1-2-3-1001",
+            "local": true,
+            "enabled": true
+          }
+        ],
+        "method": "cmdlet"
+      }
+    },
+    {
+      "id": "sec.hardening",
+      "state": "ran",
+      "ms": 200,
+      "error": null,
+      "facts": {
+        "firewall": [
+          {
+            "profile": "Domain",
+            "enabled": true
+          },
+          {
+            "profile": "Private",
+            "enabled": true
+          },
+          {
+            "profile": "Public",
+            "enabled": false
+          }
+        ],
+        "uac": 1,
+        "autorun": null,
+        "wsh": null,
+        "smb1": false
       }
     },
     {

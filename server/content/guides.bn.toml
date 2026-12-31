@@ -181,6 +181,373 @@ warnings = ["সরানোর পর একই জায়গা আবার
 
 # ---------------------------------------------------------------------------
 
+[checks."sec.defender.signatures"]
+name = "Defender-এর ভাইরাসের তালিকা"
+group = "ভাইরাস ও নিরাপত্তা"
+
+[checks."sec.defender.signatures".results.fresh]
+title = "ভাইরাসের তালিকা নতুন আছে"
+meaning = "Defender নতুন ভাইরাসও চিনতে পারবে।"
+
+[checks."sec.defender.signatures".results.old]
+title = "ভাইরাসের তালিকা পুরোনো"
+meaning = "Defender যে তালিকা দেখে ভাইরাস চেনে, সেটি অনেক দিন নতুন হয়নি।"
+why = "এর পরে বের হওয়া ভাইরাস Defender না-ও চিনতে পারে।"
+steps = [
+  "নিচের কমান্ডটি চালান।",
+  "ভুল দেখালে পিসিতে ইন্টারনেট আছে কি না, দেখুন।",
+  "আবার স্ক্যান চালিয়ে দেখুন।",
+]
+commands = [
+  { text = "ভাইরাসের তালিকা নতুন করুন", risk = "safe", defender = true, command = 'powershell -NoProfile -Command "Update-MpSignature"' },
+]
+confirm = "নতুন রিপোর্টে তালিকার বয়স ০ বা ১ দিন দেখাবে।"
+
+[checks."sec.defender.signatures".results.very_old]
+title = "ভাইরাসের তালিকা অনেক পুরোনো"
+meaning = "Defender যে তালিকা দেখে ভাইরাস চেনে, সেটি অনেক দিন নতুন হয়নি।"
+why = "এর পরে বের হওয়া ভাইরাস Defender না-ও চিনতে পারে।"
+steps = [
+  "নিচের কমান্ডটি চালান।",
+  "ভুল দেখালে পিসিতে ইন্টারনেট আছে কি না, দেখুন।",
+  "আবার স্ক্যান চালিয়ে দেখুন।",
+]
+commands = [
+  { text = "ভাইরাসের তালিকা নতুন করুন", risk = "safe", defender = true, command = 'powershell -NoProfile -Command "Update-MpSignature"' },
+]
+confirm = "নতুন রিপোর্টে তালিকার বয়স ০ বা ১ দিন দেখাবে।"
+
+# ---------------------------------------------------------------------------
+
+[checks."sec.shortcut_worm"]
+name = "শর্টকাট ভাইরাস ও কয়েন মাইনার"
+group = "ভাইরাস ও নিরাপত্তা"
+
+[checks."sec.shortcut_worm".item_commands]
+usb = [
+  { text = "পেনড্রাইভটি শুধু দেখুন। E: এর জায়গায় সঠিক অক্ষর দিন", risk = "safe", command = 'powershell -NoProfile -ExecutionPolicy Bypass -File "C:\Program Files\OfficeAdminStarter\Repair-UsbDrive.ps1" -Drive E:' },
+  { text = "পেনড্রাইভটি ঠিক করুন। E: এর জায়গায় সঠিক অক্ষর দিন", risk = "danger", command = 'powershell -NoProfile -ExecutionPolicy Bypass -File "C:\Program Files\OfficeAdminStarter\Repair-UsbDrive.ps1" -Drive E: -Apply' },
+]
+
+[checks."sec.shortcut_worm".results.none]
+title = "চেনা কোনো লক্ষণ পাওয়া যায়নি"
+meaning = "শর্টকাট ভাইরাস বা এর সঙ্গে আসা কয়েন মাইনারের চেনা চিহ্ন এই পিসিতে দেখা যায়নি।"
+
+[checks."sec.shortcut_worm".results.weak]
+title = "একটি দুর্বল লক্ষণ আছে"
+meaning = "এমন কিছু চলছে যা ভাইরাস ব্যবহার করে, আবার সাধারণ অফিস সফটওয়্যারও করতে পারে।"
+why = "এটি একা ভাইরাসের প্রমাণ নয়। তবে জিনিসটি চেনা কি না, জানা দরকার।"
+steps = [
+  "নিচের লেখায় কোন ফাইল চলছে, দেখুন।",
+  "চেনা সফটওয়্যারের হলে \"এটি আমার চেনা\" চাপুন।",
+  "চেনা না হলে নিচের কমান্ড দিয়ে পুরো পিসি স্ক্যান করুন।",
+]
+commands = [
+  { text = "ভাইরাসের তালিকা নতুন করুন", risk = "safe", defender = true, command = 'powershell -NoProfile -Command "Update-MpSignature"' },
+  { text = "পুরো পিসি স্ক্যান করুন", risk = "safe", defender = true, command = 'powershell -NoProfile -Command "Start-MpScan -ScanType FullScan"' },
+  { text = "Offline scan দিন (পিসি রিস্টার্ট হবে)", risk = "danger", defender = true, command = 'powershell -NoProfile -Command "Start-MpWDOScan"' },
+]
+confirm = "আবার স্ক্যান চালান। জিনিসটি তালিকায় আর থাকবে না।"
+
+[checks."sec.shortcut_worm".results.found]
+title = "শর্টকাট ভাইরাস বা কয়েন মাইনারের লক্ষণ আছে"
+meaning = "এই পিসিতে বা এতে লাগানো পেনড্রাইভে এই ভাইরাসের চেনা চিহ্ন পাওয়া গেছে। এটি সন্দেহজনক।"
+why = "এটি পেনড্রাইভ দিয়ে অন্য পিসিতে ছড়ায়, আর পিসির শক্তি দিয়ে অন্যের জন্য কয়েন বানায়।"
+steps = [
+  "পিসিটি অফিসের নেটওয়ার্ক ও শেয়ার ফোল্ডার থেকে আলাদা করুন। আলাদা করলে MeshCentral চলবে না, তাই বাকি কাজ পিসির সামনে বসে করুন। তা সম্ভব না হলে শেয়ার ফোল্ডার বন্ধ রাখুন আর কোনো পেনড্রাইভ লাগাবেন না।",
+  "নিচের তালিকায় লাল চিহ্ন দেওয়া জিনিসগুলো দেখুন।",
+  "ব্যবহারকারীকে কাজ সেভ করতে বলুন।",
+  "নিচের কমান্ডগুলো একটির পর একটি চালান: তালিকা নতুন করা, পুরো স্ক্যান, তারপর Offline scan।",
+  "আবার স্ক্যান চালিয়ে দেখুন।",
+  "পিসি পরিষ্কার হওয়ার পর পেনড্রাইভ ঠিক করুন।",
+  "অন্য একটি পরিষ্কার পিসি থেকে মেইল ও ব্যাংকের পাসওয়ার্ড বদলান।",
+]
+commands = [
+  { text = "ভাইরাসের তালিকা নতুন করুন", risk = "safe", defender = true, command = 'powershell -NoProfile -Command "Update-MpSignature"' },
+  { text = "পুরো পিসি স্ক্যান করুন", risk = "safe", defender = true, command = 'powershell -NoProfile -Command "Start-MpScan -ScanType FullScan"' },
+  { text = "Offline scan দিন (পিসি রিস্টার্ট হবে)", risk = "danger", defender = true, command = 'powershell -NoProfile -Command "Start-MpWDOScan"' },
+]
+confirm = "আবার স্ক্যান চালান। লাল চিহ্নগুলো আর থাকবে না।"
+warnings = [
+  "আগে পিসি, পরে পেনড্রাইভ। উল্টো করলে পেনড্রাইভে ভাইরাস আবার বসে যাবে।",
+  "Offline scan-এর পরও একই জিনিস ফিরে এলে দরকারি ফাইল কপি করে Windows নতুন করে বসান।",
+]
+
+# ---------------------------------------------------------------------------
+
+[checks."sec.startup.tasks"]
+name = "নিজে নিজে চলা কাজ (Scheduled Task)"
+group = "ভাইরাস ও নিরাপত্তা"
+
+[checks."sec.startup.tasks".results.none]
+title = "চেনা কোনো লক্ষণ পাওয়া যায়নি"
+meaning = "Task Scheduler থেকে সন্দেহজনক কিছু চালু হতে দেখা যায়নি।"
+
+[checks."sec.startup.tasks".results.some]
+title = "অচেনা কিছু নিজে নিজে চালু হয়"
+meaning = "Task Scheduler থেকে এমন কিছু চালু হয় যার নির্মাতা যাচাই করা যায়নি, বা যা দেখে নেওয়া দরকার।"
+why = "ভাইরাস এভাবেই পিসি চালুর সঙ্গে সঙ্গে ফিরে আসে। তবে অনেক সাধারণ সফটওয়্যারেও স্বাক্ষর থাকে না।"
+steps = [
+  "নাম ও ফাইলের ঠিকানা দেখুন। এই পিসির ব্যবহারকারীকে জিজ্ঞেস করুন।",
+  "চেনা সফটওয়্যার হলে \"এটি আমার চেনা\" চাপুন।",
+  "চেনা না হলে জিনিসটির পাশের কমান্ড দিয়ে task-টি বন্ধ করুন। কমান্ড না থাকলে পিসিতে Task Scheduler খুলে নামটি খুঁজে Disable চাপুন।",
+]
+confirm = "আবার স্ক্যান চালান। চেনা বা বন্ধ করা জিনিস আর সমস্যা হিসেবে গোনা হবে না।"
+
+[checks."sec.startup.tasks".results.risky]
+title = "সন্দেহজনক কিছু নিজে নিজে চালু হয়"
+meaning = "Task Scheduler থেকে লুকানো কমান্ড, অথবা Public বা Temp ফোল্ডারের স্ক্রিপ্ট চালু হয়।"
+why = "সাধারণ সফটওয়্যার খুব কমই এভাবে চলে। ভাইরাস প্রায়ই চলে।"
+steps = [
+  "পিসিটি অফিসের নেটওয়ার্ক ও শেয়ার ফোল্ডার থেকে আলাদা করুন। আলাদা করলে MeshCentral চলবে না, তাই বাকি কাজ পিসির সামনে বসে করুন। তা সম্ভব না হলে শেয়ার ফোল্ডার বন্ধ রাখুন আর কোনো পেনড্রাইভ লাগাবেন না।",
+  "নিচের তালিকায় লাল চিহ্ন দেওয়া জিনিসগুলো দেখুন।",
+  "ব্যবহারকারীকে কাজ সেভ করতে বলুন।",
+  "নিচের কমান্ডগুলো একটির পর একটি চালান: তালিকা নতুন করা, পুরো স্ক্যান, তারপর Offline scan।",
+  "আবার স্ক্যান চালিয়ে দেখুন।",
+  "পিসি পরিষ্কার হওয়ার পর পেনড্রাইভ ঠিক করুন।",
+  "অন্য একটি পরিষ্কার পিসি থেকে মেইল ও ব্যাংকের পাসওয়ার্ড বদলান।",
+]
+commands = [
+  { text = "ভাইরাসের তালিকা নতুন করুন", risk = "safe", defender = true, command = 'powershell -NoProfile -Command "Update-MpSignature"' },
+  { text = "পুরো পিসি স্ক্যান করুন", risk = "safe", defender = true, command = 'powershell -NoProfile -Command "Start-MpScan -ScanType FullScan"' },
+  { text = "Offline scan দিন (পিসি রিস্টার্ট হবে)", risk = "danger", defender = true, command = 'powershell -NoProfile -Command "Start-MpWDOScan"' },
+]
+confirm = "আবার স্ক্যান চালান। লাল চিহ্ন দেওয়া জিনিসটি আর থাকবে না।"
+warnings = ["Offline scan-এর পরও একই জিনিস ফিরে এলে দরকারি ফাইল কপি করে Windows নতুন করে বসান।"]
+
+# ---------------------------------------------------------------------------
+
+[checks."sec.startup.registry"]
+name = "Windows-এর সঙ্গে চালু হওয়া প্রোগ্রাম"
+group = "ভাইরাস ও নিরাপত্তা"
+
+[checks."sec.startup.registry".results.none]
+title = "চেনা কোনো লক্ষণ পাওয়া যায়নি"
+meaning = "Registry-র Run তালিকা থেকে সন্দেহজনক কিছু চালু হতে দেখা যায়নি।"
+
+[checks."sec.startup.registry".results.some]
+title = "অচেনা কিছু নিজে নিজে চালু হয়"
+meaning = "Registry-র Run তালিকা থেকে এমন কিছু চালু হয় যার নির্মাতা যাচাই করা যায়নি, বা যা দেখে নেওয়া দরকার।"
+why = "ভাইরাস এভাবেই পিসি চালুর সঙ্গে সঙ্গে ফিরে আসে। তবে অনেক সাধারণ সফটওয়্যারেও স্বাক্ষর থাকে না।"
+steps = [
+  "নাম ও ফাইলের ঠিকানা দেখুন। এই পিসির ব্যবহারকারীকে জিজ্ঞেস করুন।",
+  "চেনা সফটওয়্যার হলে \"এটি আমার চেনা\" চাপুন।",
+  "চেনা না হলে পিসিতে Task Manager খুলে Startup অংশে যান। নামটি খুঁজে Disable চাপুন।",
+]
+confirm = "আবার স্ক্যান চালান। চেনা বা বন্ধ করা জিনিস আর সমস্যা হিসেবে গোনা হবে না।"
+
+[checks."sec.startup.registry".results.risky]
+title = "সন্দেহজনক কিছু নিজে নিজে চালু হয়"
+meaning = "Registry-র Run তালিকা থেকে লুকানো কমান্ড, অথবা Public বা Temp ফোল্ডারের স্ক্রিপ্ট চালু হয়।"
+why = "সাধারণ সফটওয়্যার খুব কমই এভাবে চলে। ভাইরাস প্রায়ই চলে।"
+steps = [
+  "পিসিটি অফিসের নেটওয়ার্ক ও শেয়ার ফোল্ডার থেকে আলাদা করুন। আলাদা করলে MeshCentral চলবে না, তাই বাকি কাজ পিসির সামনে বসে করুন। তা সম্ভব না হলে শেয়ার ফোল্ডার বন্ধ রাখুন আর কোনো পেনড্রাইভ লাগাবেন না।",
+  "নিচের তালিকায় লাল চিহ্ন দেওয়া জিনিসগুলো দেখুন।",
+  "ব্যবহারকারীকে কাজ সেভ করতে বলুন।",
+  "নিচের কমান্ডগুলো একটির পর একটি চালান: তালিকা নতুন করা, পুরো স্ক্যান, তারপর Offline scan।",
+  "আবার স্ক্যান চালিয়ে দেখুন।",
+  "পিসি পরিষ্কার হওয়ার পর পেনড্রাইভ ঠিক করুন।",
+  "অন্য একটি পরিষ্কার পিসি থেকে মেইল ও ব্যাংকের পাসওয়ার্ড বদলান।",
+]
+commands = [
+  { text = "ভাইরাসের তালিকা নতুন করুন", risk = "safe", defender = true, command = 'powershell -NoProfile -Command "Update-MpSignature"' },
+  { text = "পুরো পিসি স্ক্যান করুন", risk = "safe", defender = true, command = 'powershell -NoProfile -Command "Start-MpScan -ScanType FullScan"' },
+  { text = "Offline scan দিন (পিসি রিস্টার্ট হবে)", risk = "danger", defender = true, command = 'powershell -NoProfile -Command "Start-MpWDOScan"' },
+]
+confirm = "আবার স্ক্যান চালান। লাল চিহ্ন দেওয়া জিনিসটি আর থাকবে না।"
+warnings = ["Offline scan-এর পরও একই জিনিস ফিরে এলে দরকারি ফাইল কপি করে Windows নতুন করে বসান।"]
+
+# ---------------------------------------------------------------------------
+
+[checks."sec.startup.folders"]
+name = "Startup ফোল্ডার"
+group = "ভাইরাস ও নিরাপত্তা"
+
+[checks."sec.startup.folders".results.none]
+title = "চেনা কোনো লক্ষণ পাওয়া যায়নি"
+meaning = "Startup ফোল্ডার থেকে সন্দেহজনক কিছু চালু হতে দেখা যায়নি।"
+
+[checks."sec.startup.folders".results.some]
+title = "অচেনা কিছু নিজে নিজে চালু হয়"
+meaning = "Startup ফোল্ডার থেকে এমন কিছু চালু হয় যার নির্মাতা যাচাই করা যায়নি, বা যা দেখে নেওয়া দরকার।"
+why = "ভাইরাস এভাবেই পিসি চালুর সঙ্গে সঙ্গে ফিরে আসে। তবে অনেক সাধারণ সফটওয়্যারেও স্বাক্ষর থাকে না।"
+steps = [
+  "নাম ও ফাইলের ঠিকানা দেখুন। এই পিসির ব্যবহারকারীকে জিজ্ঞেস করুন।",
+  "চেনা সফটওয়্যার হলে \"এটি আমার চেনা\" চাপুন।",
+  "চেনা না হলে পিসিতে Task Manager খুলে Startup অংশে নামটি খুঁজে Disable চাপুন।",
+]
+confirm = "আবার স্ক্যান চালান। চেনা বা বন্ধ করা জিনিস আর সমস্যা হিসেবে গোনা হবে না।"
+
+[checks."sec.startup.folders".results.risky]
+title = "সন্দেহজনক কিছু নিজে নিজে চালু হয়"
+meaning = "Startup ফোল্ডার থেকে লুকানো কমান্ড, অথবা Public বা Temp ফোল্ডারের স্ক্রিপ্ট চালু হয়।"
+why = "সাধারণ সফটওয়্যার খুব কমই এভাবে চলে। ভাইরাস প্রায়ই চলে।"
+steps = [
+  "পিসিটি অফিসের নেটওয়ার্ক ও শেয়ার ফোল্ডার থেকে আলাদা করুন। আলাদা করলে MeshCentral চলবে না, তাই বাকি কাজ পিসির সামনে বসে করুন। তা সম্ভব না হলে শেয়ার ফোল্ডার বন্ধ রাখুন আর কোনো পেনড্রাইভ লাগাবেন না।",
+  "নিচের তালিকায় লাল চিহ্ন দেওয়া জিনিসগুলো দেখুন।",
+  "ব্যবহারকারীকে কাজ সেভ করতে বলুন।",
+  "নিচের কমান্ডগুলো একটির পর একটি চালান: তালিকা নতুন করা, পুরো স্ক্যান, তারপর Offline scan।",
+  "আবার স্ক্যান চালিয়ে দেখুন।",
+  "পিসি পরিষ্কার হওয়ার পর পেনড্রাইভ ঠিক করুন।",
+  "অন্য একটি পরিষ্কার পিসি থেকে মেইল ও ব্যাংকের পাসওয়ার্ড বদলান।",
+]
+commands = [
+  { text = "ভাইরাসের তালিকা নতুন করুন", risk = "safe", defender = true, command = 'powershell -NoProfile -Command "Update-MpSignature"' },
+  { text = "পুরো পিসি স্ক্যান করুন", risk = "safe", defender = true, command = 'powershell -NoProfile -Command "Start-MpScan -ScanType FullScan"' },
+  { text = "Offline scan দিন (পিসি রিস্টার্ট হবে)", risk = "danger", defender = true, command = 'powershell -NoProfile -Command "Start-MpWDOScan"' },
+]
+confirm = "আবার স্ক্যান চালান। লাল চিহ্ন দেওয়া জিনিসটি আর থাকবে না।"
+warnings = ["Offline scan-এর পরও একই জিনিস ফিরে এলে দরকারি ফাইল কপি করে Windows নতুন করে বসান।"]
+
+# ---------------------------------------------------------------------------
+
+[checks."sec.files.scripts"]
+name = "লুকানোর জায়গায় স্ক্রিপ্ট ও প্রোগ্রাম"
+group = "ভাইরাস ও নিরাপত্তা"
+
+[checks."sec.files.scripts".results.none]
+title = "চেনা কোনো লক্ষণ পাওয়া যায়নি"
+meaning = "Public, Roaming ও Temp ফোল্ডারে সন্দেহজনক স্ক্রিপ্ট বা প্রোগ্রাম দেখা যায়নি।"
+
+[checks."sec.files.scripts".results.some]
+title = "অচেনা স্ক্রিপ্ট বা প্রোগ্রাম আছে"
+meaning = "Public, Roaming বা Temp ফোল্ডারে এমন ফাইল আছে যা সেখানে সাধারণত থাকে না।"
+why = "ভাইরাস এসব ফোল্ডারে লুকায়। তবে কিছু ইনস্টলারও এখানে ফাইল ফেলে যায়।"
+steps = [
+  "ফাইলের নাম ও তারিখ দেখুন। ওই সময়ে কিছু ইনস্টল হয়েছিল কি না, ভাবুন।",
+  "ফাইলটিতে ডাবল ক্লিক করবেন না।",
+  "চেনা হলে \"এটি আমার চেনা\" চাপুন।",
+  "চেনা না হলে নিচের কমান্ড দিয়ে পুরো পিসি স্ক্যান করুন।",
+]
+commands = [
+  { text = "ভাইরাসের তালিকা নতুন করুন", risk = "safe", defender = true, command = 'powershell -NoProfile -Command "Update-MpSignature"' },
+  { text = "পুরো পিসি স্ক্যান করুন", risk = "safe", defender = true, command = 'powershell -NoProfile -Command "Start-MpScan -ScanType FullScan"' },
+  { text = "Offline scan দিন (পিসি রিস্টার্ট হবে)", risk = "danger", defender = true, command = 'powershell -NoProfile -Command "Start-MpWDOScan"' },
+]
+confirm = "আবার স্ক্যান চালান। সরানো ফাইল তালিকায় আর থাকবে না।"
+
+[checks."sec.files.scripts".results.started]
+title = "লুকানো জায়গার একটি ফাইল নিজে নিজে চালু হয়"
+meaning = "Public, Roaming বা Temp ফোল্ডারের একটি ফাইল Windows-এর সঙ্গে চালু হয়। এটি সন্দেহজনক।"
+why = "ভাইরাস সাধারণত এভাবেই পিসিতে থেকে যায়।"
+steps = [
+  "পিসিটি অফিসের নেটওয়ার্ক ও শেয়ার ফোল্ডার থেকে আলাদা করুন। আলাদা করলে MeshCentral চলবে না, তাই বাকি কাজ পিসির সামনে বসে করুন। তা সম্ভব না হলে শেয়ার ফোল্ডার বন্ধ রাখুন আর কোনো পেনড্রাইভ লাগাবেন না।",
+  "নিচের তালিকায় লাল চিহ্ন দেওয়া জিনিসগুলো দেখুন।",
+  "ব্যবহারকারীকে কাজ সেভ করতে বলুন।",
+  "নিচের কমান্ডগুলো একটির পর একটি চালান: তালিকা নতুন করা, পুরো স্ক্যান, তারপর Offline scan।",
+  "আবার স্ক্যান চালিয়ে দেখুন।",
+  "পিসি পরিষ্কার হওয়ার পর পেনড্রাইভ ঠিক করুন।",
+  "অন্য একটি পরিষ্কার পিসি থেকে মেইল ও ব্যাংকের পাসওয়ার্ড বদলান।",
+]
+commands = [
+  { text = "ভাইরাসের তালিকা নতুন করুন", risk = "safe", defender = true, command = 'powershell -NoProfile -Command "Update-MpSignature"' },
+  { text = "পুরো পিসি স্ক্যান করুন", risk = "safe", defender = true, command = 'powershell -NoProfile -Command "Start-MpScan -ScanType FullScan"' },
+  { text = "Offline scan দিন (পিসি রিস্টার্ট হবে)", risk = "danger", defender = true, command = 'powershell -NoProfile -Command "Start-MpWDOScan"' },
+]
+confirm = "আবার স্ক্যান চালান। লাল চিহ্ন দেওয়া ফাইলটি আর থাকবে না।"
+warnings = ["Offline scan-এর পরও একই জিনিস ফিরে এলে দরকারি ফাইল কপি করে Windows নতুন করে বসান।"]
+
+# ---------------------------------------------------------------------------
+
+[checks."sec.remote_tools"]
+name = "দূর থেকে পিসি চালানোর সফটওয়্যার"
+group = "ভাইরাস ও নিরাপত্তা"
+
+[checks."sec.remote_tools".item_commands]
+rdp = [
+  { text = "Remote Desktop বন্ধ করুন", risk = "changes", command = 'reg add "HKLM\SYSTEM\CurrentControlSet\Control\Terminal Server" /v fDenyTSConnections /t REG_DWORD /d 1 /f', undo = 'reg add "HKLM\SYSTEM\CurrentControlSet\Control\Terminal Server" /v fDenyTSConnections /t REG_DWORD /d 0 /f' },
+]
+
+[checks."sec.remote_tools".results.none]
+title = "অচেনা কোনো রিমোট সফটওয়্যার পাওয়া যায়নি"
+meaning = "তালিকার চেনা রিমোট সফটওয়্যারগুলোর মধ্যে নতুন কিছু দেখা যায়নি।"
+
+[checks."sec.remote_tools".results.some]
+title = "দূর থেকে পিসি চালানোর ব্যবস্থা আছে"
+meaning = "এই সফটওয়্যার দিয়ে অন্য জায়গা থেকে পিসিটি চালানো যায়।"
+why = "আপনি না বসিয়ে থাকলে অন্য কেউ পিসিতে ঢুকতে পারে। প্রতারকেরা এগুলো প্রায়ই ব্যবহার করে।"
+steps = [
+  "সফটওয়্যারটি আপনি বা অফিসের কেউ বসিয়েছেন কি না, জেনে নিন।",
+  "দরকারি হলে \"এটি আমার চেনা\" চাপুন।",
+  "দরকার না হলে পিসিতে Settings, তারপর Apps খুলে সেটি Uninstall করুন।",
+]
+confirm = "আবার স্ক্যান চালান। সরানো সফটওয়্যার তালিকায় আর থাকবে না।"
+warnings = ["আপনি নিজে Remote Desktop দিয়ে পিসিটিতে ঢুকলে সেটি বন্ধ করবেন না।"]
+
+# ---------------------------------------------------------------------------
+
+[checks."sec.admins"]
+name = "কারা এই পিসির Administrator"
+group = "ভাইরাস ও নিরাপত্তা"
+
+[checks."sec.admins".results.known]
+title = "সব Administrator আপনার চেনা"
+meaning = "পুরো ক্ষমতা আছে এমন অচেনা কোনো চালু account পাওয়া যায়নি।"
+
+[checks."sec.admins".results.unknown_admin]
+title = "Administrator তালিকাটি মিলিয়ে নিন"
+meaning = "নিচের account-গুলোর এই পিসিতে পুরো ক্ষমতা আছে। এগুলো আপনি এখনো চেনা বলে চিহ্ন দেননি।"
+why = "Administrator account-এ ভাইরাস চললে সেটি Defender-ও বন্ধ করতে পারে।"
+steps = [
+  "নিজের admin account-এর পাশে \"এটি আমার চেনা\" চাপুন। সব পিসিতে একই নাম থাকলে \"সব পিসিতে\" বেছে নিন।",
+  "সাধারণ ব্যবহারকারীর নাম থাকলে আগে নিশ্চিত হোন, আপনার নিজের আলাদা admin account কাজ করে।",
+  "এরপর পিসিতে Settings, তারপর Accounts, তারপর Other users খুলুন। নামটি বেছে Change account type থেকে Standard User করুন।",
+]
+confirm = "আবার স্ক্যান চালান। নামটি তালিকায় আর থাকবে না।"
+warnings = ["শেষ admin account-টি কখনো বদলাবেন না। তাহলে পিসিতে আর কিছু ঠিক করা যাবে না।"]
+
+# ---------------------------------------------------------------------------
+
+[checks."sec.hardening"]
+name = "Windows-এর নিরাপত্তা সেটিং"
+group = "ভাইরাস ও নিরাপত্তা"
+
+[checks."sec.hardening".item_commands]
+firewall = [
+  { text = "Firewall চালু করুন", risk = "changes", command = 'powershell -NoProfile -Command "Set-NetFirewallProfile -All -Enabled True"', undo = 'powershell -NoProfile -Command "Set-NetFirewallProfile -All -Enabled False"' },
+]
+uac = [
+  { text = "UAC চালু করুন। পরের রিস্টার্টে কাজ করবে", risk = "changes", command = 'reg add "HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System" /v EnableLUA /t REG_DWORD /d 1 /f', undo = 'reg add "HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System" /v EnableLUA /t REG_DWORD /d 0 /f' },
+]
+autorun = [
+  { text = "AutoRun বন্ধ করুন", risk = "changes", command = 'reg add "HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Explorer" /v NoDriveTypeAutoRun /t REG_DWORD /d 255 /f', undo = 'reg delete "HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Explorer" /v NoDriveTypeAutoRun /f' },
+]
+wsh = [
+  { text = "VBS ও JS স্ক্রিপ্ট বন্ধ করুন। কিছু অফিস সফটওয়্যার আটকে যেতে পারে", risk = "changes", command = 'reg add "HKLM\SOFTWARE\Microsoft\Windows Script Host\Settings" /v Enabled /t REG_DWORD /d 0 /f', undo = 'reg delete "HKLM\SOFTWARE\Microsoft\Windows Script Host\Settings" /v Enabled /f' },
+]
+smb1 = [
+  { text = "SMB1 বন্ধ করুন। খুব পুরোনো প্রিন্টার বা NAS আটকে যেতে পারে", risk = "changes", command = 'powershell -NoProfile -Command "Set-SmbServerConfiguration -EnableSMB1Protocol $false -Force"', undo = 'powershell -NoProfile -Command "Set-SmbServerConfiguration -EnableSMB1Protocol $true -Force"' },
+]
+
+[checks."sec.hardening".results.good]
+title = "দেখা সেটিংগুলো ঠিক আছে"
+meaning = "Firewall ও UAC চালু আছে, আর দেখা বাকি সেটিংগুলো ঠিক আছে বা আপনার চেনা।"
+
+[checks."sec.hardening".results.weak]
+title = "কিছু সেটিং আরও শক্ত করা যায়"
+meaning = "জরুরি সুরক্ষা চালু আছে। তবে পেনড্রাইভের ভাইরাস ঠেকাতে কিছু সেটিং বদলানো ভালো।"
+why = "শর্টকাট ভাইরাস AutoRun ও VBS স্ক্রিপ্টের সুযোগ নেয়।"
+steps = [
+  "নিচে হলুদ চিহ্ন দেওয়া প্রতিটির পাশের কমান্ডটি চালান।",
+  "প্রথমে একটি পিসিতে চালিয়ে অফিসের সফটওয়্যার ঠিক চলে কি না, দেখুন।",
+  "কোনো সফটওয়্যার আটকে গেলে কমান্ডের নিচের ফেরানোর কমান্ডটি চালান।",
+]
+confirm = "আবার স্ক্যান চালান। ঠিক করা সেটিং সবুজ হবে।"
+
+[checks."sec.hardening".results.off]
+title = "Firewall বা UAC বন্ধ আছে"
+meaning = "Windows-এর একটি জরুরি সুরক্ষা বন্ধ।"
+why = "Firewall বন্ধ থাকলে নেটওয়ার্ক থেকে আক্রমণ সহজ হয়। UAC বন্ধ থাকলে ভাইরাস না জিজ্ঞেস করেই পুরো ক্ষমতা পায়।"
+steps = [
+  "নিচে লাল চিহ্ন দেওয়া সেটিংয়ের পাশের কমান্ডটি চালান।",
+  "UAC চালু করলে ব্যবহারকারীকে কাজ সেভ করতে বলে পিসি রিস্টার্ট দিন।",
+  "আবার স্ক্যান চালিয়ে দেখুন।",
+]
+confirm = "নতুন রিপোর্টে সেটিংটি সবুজ হবে।"
+warnings = ["চালু করার পর নিজে নিজে আবার বন্ধ হলে সেটি সন্দেহজনক।"]
+
+# ---------------------------------------------------------------------------
+
 [checks."sys.disk_space"]
 name = "ডিস্কে খালি জায়গা"
 group = "সাধারণ সমস্যা"

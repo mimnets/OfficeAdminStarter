@@ -17,9 +17,12 @@ Small choices made while building, and why.
 | 2026-12-31 | Plain ASCII only inside generated commands | PowerShell treats curly quotes as quotes, and CMD damages Bangla letters |
 | 2026-12-31 | No sqlx macros | They crashed the compiler on Windows. The few lines they save are written by hand |
 | 2026-12-31 | Retry queue (stage 4) and TOTP (stage 5) are not in yet | Build order in CLAUDE.md. Until then an unsent report is lost, and the scan says "NOT SENT" |
-
-## Known problems
-
-- `reference/2-USB-Repair.ps1` never ends when the drive has a folder whose name is one invisible character
-  (U+00A0). Shortcut viruses often use exactly that. Tested on 2026-12-31 with a fake drive. It must be replaced
-  before the USB guide is written. `reference/` itself is not edited.
+| 2026-12-31 | `client/Repair-UsbDrive.ps1` replaces `reference/2-USB-Repair.ps1` | The older script never ends when a folder's name is one invisible character (U+00A0), which shortcut viruses often use. Confirmed with a fake drive |
+| 2026-12-31 | USB repair refuses to run without a compared copy | The owner's data matters more than speed. `-NoBackup` skips it on purpose |
+| 2026-12-31 | Known signs of the shortcut worm and an active or executed threat cannot be marked as known | A click by mistake would hide a real infection |
+| 2026-12-31 | An approval is tied to the command and the signer, or the SHA-256 when there is no valid signature | A signed program can update without asking again. Any other change asks again |
+| 2026-12-31 | Local administrators are approved by name, all others by SID | A local account has a different SID on every PC |
+| 2026-12-31 | One MeshCentral agent is fine, a second one is a warning | The owner uses MeshCentral. A second agent would belong to someone else |
+| 2026-12-31 | A startup entry whose file is gone from `C:` is not shown | It cannot start, and many uninstallers leave one behind |
+| 2026-12-31 | `sec.clamav` comes in stage 4 with the deep scan | It needs the deep scan to have a result |
+| 2026-12-31 | GitHub builds the release when a version tag is pushed | The owner alone commits, tags and pushes. No build tools are needed on his PC |

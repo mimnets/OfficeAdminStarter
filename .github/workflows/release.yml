@@ -1,0 +1,40 @@
+# Runs when the owner pushes a version tag such as v0.2.0. Tests, builds, and publishes the release files.
+name: release
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: read
+jobs:
+  windows-tests:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: PowerShell tests
+        shell: powershell
+        run: |
+          Install-Module Pester -RequiredVersion 5.7.1 -Force -SkipPublisherCheck -Scope CurrentUser
+          Import-Module Pester -RequiredVersion 5.7.1
+          $r = Invoke-Pester client\tests -PassThru
+          if ($r.FailedCount -or -not $r.PassedCount) { exit 1 }
+  release:
+    needs: windows-tests
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: The tag must match the version in the code
+        run: |
+          v="${GITHUB_REF_NAME#v}"
+          grep -qx "version = \"$v\"" server/Cargo.toml
+          grep -qF "CollectorVersion = '$v'" client/Invoke-OfficeAdminStarter.ps1
+      - run: rustup update stable && rustup default stable
+      - run: cargo test --locked
+        working-directory: server
+      - run: pip install ziglang cargo-zigbuild
+      - run: bash deploy/build-release.sh
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" dist/officeadminstarter.tar.gz dist/officeadminstarter.tar.gz.sha256 --verify-tag --title "$GITHUB_REF_NAME" --generate-notes

@@ -1,7 +1,7 @@
 # Pester 5. Run: Invoke-Pester client\tests   (Windows PowerShell 5.1)
 BeforeAll {
     $script:root = Split-Path $PSScriptRoot
-    function Invoke-CheckFile([string]$Id) { & (Join-Path $script:root "checks\$Id.ps1") }
+    function Invoke-CheckFile([string]$Id) { . (Join-Path $script:root 'checks\_shared.ps1'); . (Join-Path $script:root "checks\$Id.ps1") }
     # The same way the collector turns facts into JSON.
     function ConvertTo-Fact($Facts) { ConvertTo-Json -InputObject $Facts -Depth 10 -Compress }
 }
@@ -115,6 +115,102 @@ Describe 'commands shown on the web page' {
             $errors = $null
             [void][Management.Automation.Language.Parser]::ParseInput($Matches[1], [ref]$null, [ref]$errors)
             @($errors).Count | Should -Be 0
-        } else { $_ | Should -Match '^powershell -NoProfile -ExecutionPolicy Bypass -File "C:\\Program Files\\OfficeAdminStarter\\[\w-]+\.ps1"$' }
+        } elseif ($_ -match '^reg ') {
+            $_ | Should -Match '^reg (add "HKLM\\[\w\\ ]+" /v \w+ /t REG_DWORD /d \d+ /f|delete "HKLM\\[\w\\ ]+" /v \w+ /f)$'
+        } else { $_ | Should -Match '^powershell -NoProfile -ExecutionPolicy Bypass -File "C:\\Program Files\\OfficeAdminStarter\\[\w-]+\.ps1"( -Drive E:( -Apply)?)?$' }
+    }
+}
+
+Describe 'shared functions' {
+    BeforeAll { . (Join-Path $script:root 'checks\_shared.ps1') }
+    It 'splits <line>' -ForEach @(
+        @{ line = '"C:\Program Files\A b\a.exe" -x "y z"'; program = 'C:\Program Files\A b\a.exe'; rest = '-x "y z"' }
+        @{ line = 'C:\No Such Dir\a.exe /q'; program = 'C:\No Such Dir\a.exe'; rest = '/q' }
+        @{ line = 'C:\Windows\System32\wscript.exe C:\a.vbs'; program = 'C:\Windows\System32\wscript.exe'; rest = 'C:\a.vbs' }
+        @{ line = 'wscript.exe //B x.vbs'; program = 'wscript.exe'; rest = '//B x.vbs' }
+    ) {
+        $s = Split-CommandLine $line
+        $s.program | Should -Be $program
+        $s.rest | Should -Be $rest
+    }
+    It 'uses the folders of the user, not of SYSTEM' {
+        Expand-PathText '%APPDATA%\a.vbs' 'C:\Users\Karim' | Should -Be 'C:\Users\Karim\AppData\Roaming\a.vbs'
+        Expand-PathText '%temp%\a.vbs' 'C:\Users\Kar$1im' | Should -Be 'C:\Users\Kar$1im\AppData\Local\Temp\a.vbs'
+    }
+    It 'finds the script behind a script engine' {
+        Set-Content -LiteralPath "$TestDrive\my a.vbs" -Value "'x"
+        $e = Get-StartEntry 'x' '' 'wscript.exe' "//B `"$TestDrive\my a.vbs`"" ''
+        $e.script.path | Should -Be "$TestDrive\my a.vbs"
+        $e.script.sha256 | Should -Match '^[0-9a-f]{64}$'
+        $e.file.signature | Should -Be 'Valid'
+    }
+    It 'says when a file is gone' {
+        (Get-StartEntry 'x' '' 'C:\nothing\a.exe' '' '').file.exists | Should -BeFalse
+    }
+}
+
+Describe 'sec.startup.tasks' {
+    BeforeAll { . (Join-Path $script:root 'checks\_shared.ps1') }
+    BeforeEach { Mock Get-PcUser { @{ sid = 'S-1-5-21-1-2-3-1001'; folder = 'C:\Users\Karim'; name = 'Karim'; loaded = $false } } }
+    It 'leaves out normal Windows programs and expands %APPDATA%' {
+        Mock Get-ScheduledTask {
+            [pscustomobject]@{ TaskPath = '\'; TaskName = 'Normal'; State = 'Ready'; Principal = @{ UserId = 'SYSTEM' }; Actions = @([pscustomobject]@{ Execute = '%windir%\System32\notepad.exe'; Arguments = '' }) }
+            [pscustomobject]@{ TaskPath = '\'; TaskName = 'Odd'; State = 'Ready'; Principal = @{ UserId = 'PC\Karim' }; Actions = @([pscustomobject]@{ Execute = '%APPDATA%\a.exe'; Arguments = '-q' }) }
+        }
+        $f = Invoke-CheckFile 'sec.startup.tasks'
+        $f.total | Should -Be 2
+        $f.count | Should -Be 1
+        $f.entries[0].file.path | Should -Be 'C:\Users\Karim\AppData\Roaming\a.exe'
+        ConvertTo-Fact $f | Should -BeLike '*"entries":`[{*'
+    }
+    It 'fails when no task can be read' {
+        Mock Get-ScheduledTask { }
+        { Invoke-CheckFile 'sec.startup.tasks' } | Should -Throw
+    }
+}
+
+Describe 'sec.admins' {
+    BeforeEach { Mock Get-LocalUser { [pscustomobject]@{ SID = 'S-1-5-21-1-1001'; Enabled = $false } } }
+    It 'marks a disabled local account' {
+        Mock Get-LocalGroupMember { [pscustomobject]@{ Name = 'PC\a'; SID = 'S-1-5-21-1-1001' } }
+        $f = Invoke-CheckFile 'sec.admins'
+        $f.members[0].enabled | Should -BeFalse
+        ConvertTo-Fact $f | Should -BeLike '*"members":`[{*'
+    }
+    It 'falls back to ADSI and still finds members' {
+        Mock Get-LocalGroupMember { throw 'Failed to compare two elements in the array.' }
+        $f = Invoke-CheckFile 'sec.admins'
+        $f.method | Should -Be 'adsi'
+        @($f.members | Where-Object { $_.sid -notmatch '^S-1-' }).Count | Should -Be 0
+        $f.members.Count | Should -BeGreaterThan 0
+    }
+}
+
+Describe 'sec.defender.signatures' {
+    It 'fails without an age' {
+        Mock Get-MpComputerStatus { [pscustomobject]@{ AntivirusSignatureAge = $null } }
+        { Invoke-CheckFile 'sec.defender.signatures' } | Should -Throw
+    }
+}
+
+Describe 'sec.hardening' {
+    It 'fails when the firewall does not answer' {
+        Mock Get-NetFirewallProfile { }
+        { Invoke-CheckFile 'sec.hardening' } | Should -Throw '*firewall*'
+    }
+}
+
+Describe 'sec.shortcut_worm' {
+    It 'runs on this PC and gives lists' {
+        Mock Get-CimInstance { }
+        Mock Get-Disk { }
+        ConvertTo-Fact (Invoke-CheckFile 'sec.shortcut_worm') | Should -BeLike '*"drives":`[`]*'
+    }
+    It 'sees a script engine that is running' {
+        Mock Get-CimInstance { [pscustomobject]@{ Name = 'wscript.exe'; ProcessId = 5; CommandLine = 'wscript.exe C:\Users\Public\a.vbs' } } -ParameterFilter { $ClassName -eq 'Win32_Process' }
+        Mock Get-CimInstance { } -ParameterFilter { $ClassName -eq 'Win32_LogicalDisk' }
+        Mock Get-Disk { }
+        $f = Invoke-CheckFile 'sec.shortcut_worm'
+        $f.processes[0].script.path | Should -Be 'C:\Users\Public\a.vbs'
     }
 }

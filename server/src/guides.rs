@@ -49,6 +49,9 @@ pub struct Guide {
 struct CheckText {
     name: String,
     group: String,
+    /// Commands for one kind of item, such as "firewall".
+    #[serde(default)]
+    item_commands: HashMap<String, Vec<Command>>,
     results: HashMap<String, Guide>,
 }
 
@@ -82,6 +85,10 @@ impl Guides {
         self.checks.get(check_id).map_or("অন্যান্য", |c| &c.group)
     }
 
+    pub fn item_commands(&self, check_id: &str, kind: &str) -> &[Command] {
+        self.checks.get(check_id).and_then(|c| c.item_commands.get(kind)).map_or(&[], Vec::as_slice)
+    }
+
     /// Every fixed command, for the tests.
     pub fn commands(&self) -> impl Iterator<Item = &Command> {
         self.checks
@@ -89,6 +96,7 @@ impl Guides {
             .flat_map(|c| c.results.values())
             .chain([&self.unknown, &self.new])
             .flat_map(|g| &g.commands)
+            .chain(self.checks.values().flat_map(|c| c.item_commands.values().flatten()))
     }
 }
 
@@ -104,6 +112,15 @@ mod tests {
             ("sec.defender.threats", vec!["none", "blocked", "failed", "active", "executed"]),
             ("sec.defender.exclusions", vec!["none", "some", "risky"]),
             ("sys.disk_space", vec!["ok", "low", "full"]),
+            ("sec.defender.signatures", vec!["fresh", "old", "very_old"]),
+            ("sec.shortcut_worm", vec!["none", "weak", "found"]),
+            ("sec.startup.tasks", vec!["none", "some", "risky"]),
+            ("sec.startup.registry", vec!["none", "some", "risky"]),
+            ("sec.startup.folders", vec!["none", "some", "risky"]),
+            ("sec.files.scripts", vec!["none", "some", "started"]),
+            ("sec.remote_tools", vec!["none", "some"]),
+            ("sec.admins", vec!["known", "unknown_admin"]),
+            ("sec.hardening", vec!["good", "weak", "off"]),
         ] {
             let c = g.checks.get(id).unwrap_or_else(|| panic!("no text for {id}"));
             for v in &variants {
@@ -125,6 +142,16 @@ mod tests {
             }
             assert_eq!(c.risk == Risk::Changes, c.undo.is_some(), "undo is for settings: {}", c.command);
         }
+    }
+
+    #[test]
+    fn items_have_their_commands() {
+        let g = Guides::load();
+        for kind in ["firewall", "uac", "autorun", "wsh", "smb1"] {
+            assert!(!g.item_commands("sec.hardening", kind).is_empty(), "{kind}");
+        }
+        assert!(!g.item_commands("sec.remote_tools", "rdp").is_empty());
+        assert!(!g.item_commands("sec.shortcut_worm", "usb").is_empty());
     }
 
     #[test]

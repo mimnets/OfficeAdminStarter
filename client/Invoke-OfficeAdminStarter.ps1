@@ -7,12 +7,21 @@
 $native = Get-NativePowerShell
 if ($native) { & $native -NoProfile -ExecutionPolicy Bypass -File $PSCommandPath; exit $LASTEXITCODE }
 
-$CollectorVersion = '0.1.0'
+$CollectorVersion = '0.2.0'
 # Check id and the longest time it may take, in seconds.
 $Checks = @(
     @('sec.defender.realtime', 45),
     @('sec.defender.threats', 45),
     @('sec.defender.exclusions', 45),
+    @('sec.defender.signatures', 45),
+    @('sec.shortcut_worm', 90),
+    @('sec.startup.tasks', 120),
+    @('sec.startup.registry', 90),
+    @('sec.startup.folders', 60),
+    @('sec.files.scripts', 90),
+    @('sec.remote_tools', 90),
+    @('sec.admins', 60),
+    @('sec.hardening', 60),
     @('sys.disk_space', 30)
 )
 
@@ -25,7 +34,7 @@ function Invoke-Check([string]$Id, [int]$TimeoutSeconds) {
     $ps = [PowerShell]::Create()
     $finished = $true
     try {
-        $code = [IO.File]::ReadAllText((Join-Path $PSScriptRoot "checks\$Id.ps1"))
+        $code = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'checks\_shared.ps1')) + "`r`n" + [IO.File]::ReadAllText((Join-Path $PSScriptRoot "checks\$Id.ps1"))
         [void]$ps.AddScript($code)
         $run = $ps.BeginInvoke()
         $finished = $run.AsyncWaitHandle.WaitOne($TimeoutSeconds * 1000)

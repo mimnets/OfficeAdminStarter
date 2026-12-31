@@ -69,6 +69,7 @@ summary { cursor: pointer; padding: .7rem 0; }
 .items > li { padding: .4rem 0; }
 .items > li + li { border-top: 1px solid var(--line); }
 .value { overflow-wrap: anywhere; }
+.known { color: var(--fine); font-weight: 700; }
 ol li { margin: .25rem 0; }
 
 .command { margin: 1rem 0; }

@@ -28,6 +28,8 @@ pub struct Thresholds {
     /// The GB rule is skipped for drives smaller than this, such as recovery partitions.
     pub disk_gb_rule_min_size_gb: f64,
     pub threat_recent_days: i64,
+    pub signature_warning_days: i64,
+    pub signature_critical_days: i64,
     pub stale_report_days: i64,
     pub keep_reports_days: i64,
 }
@@ -40,6 +42,8 @@ impl Default for Thresholds {
             disk_critical_gb: 5.0,
             disk_gb_rule_min_size_gb: 32.0,
             threat_recent_days: 30,
+            signature_warning_days: 3,
+            signature_critical_days: 14,
             stale_report_days: 10,
             keep_reports_days: 180,
         }

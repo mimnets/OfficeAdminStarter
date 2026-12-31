@@ -2,7 +2,10 @@
 
 use serde_json::Value;
 
+mod security;
+
 use crate::{
+    approvals::Approvals,
     config::Thresholds,
     fmt::{bn, date_time, parse_utc},
     guides::{Command, Risk},
@@ -22,6 +25,12 @@ pub enum Severity {
 pub struct Item {
     pub severity: Severity,
     pub text: String,
+    /// Names the commands in guides.bn.toml (item_commands) that belong to this item.
+    pub kind: &'static str,
+    /// A stable fingerprint. Only items that have one can be approved by the owner.
+    pub key: Option<String>,
+    /// The owner's reason, when this item is approved.
+    pub approved: Option<String>,
     /// A ready command for this one item, or None when the value is not safe inside a command.
     pub command: Option<Command>,
     /// Shown when there should be a command but the value is not safe to put in one.
@@ -30,7 +39,7 @@ pub struct Item {
 
 impl Item {
     fn new(severity: Severity, text: impl Into<String>) -> Self {
-        Self { severity, text: text.into(), command: None, manual: false }
+        Self { severity, text: text.into(), kind: "", key: None, approved: None, command: None, manual: false }
     }
 }
 
@@ -62,6 +71,34 @@ pub struct Ctx<'a> {
     pub now: i64,
     pub utc_offset_minutes: i32,
     pub limits: &'a Thresholds,
+    /// What the owner knows and accepts on this PC.
+    pub approvals: &'a Approvals,
+}
+
+impl Ctx<'_> {
+    /// Gives an item its fingerprint. An approved item no longer counts as a problem.
+    fn known(&self, check_id: &str, key: String, mut item: Item) -> Item {
+        if item.severity >= Severity::Warning
+            && let Some(reason) = self.approvals.reason(check_id, &key)
+        {
+            item.severity = Severity::Fine;
+            item.approved = Some(reason.to_string());
+            item.command = None;
+            item.manual = false;
+        }
+        item.key = Some(key);
+        item
+    }
+}
+
+/// Puts the worst first and picks the text that belongs to the worst one.
+fn by_worst(mut items: Vec<Item>, fine: &'static str, warning: &'static str, critical: &'static str) -> RuleResult {
+    items.sort_by_key(|i| std::cmp::Reverse(i.severity));
+    Some(match items.first().map(|i| i.severity) {
+        Some(Severity::Critical) => (critical, Severity::Critical, items),
+        Some(Severity::Warning) => (warning, Severity::Warning, items),
+        _ => (fine, Severity::Fine, items),
+    })
 }
 
 /// What a rule returns. None means the facts were missing or made no sense: unknown, never fine.
@@ -72,7 +109,16 @@ type Rule = fn(&Value, &Ctx) -> RuleResult;
 pub const RULES: &[(&str, Rule)] = &[
     ("sec.defender.realtime", realtime),
     ("sec.defender.threats", threats),
+    ("sec.shortcut_worm", security::shortcut_worm),
     ("sec.defender.exclusions", exclusions),
+    ("sec.defender.signatures", security::signatures),
+    ("sec.startup.tasks", security::startup_tasks),
+    ("sec.startup.registry", security::startup_registry),
+    ("sec.startup.folders", security::startup_folders),
+    ("sec.files.scripts", security::script_files),
+    ("sec.remote_tools", security::remote_tools),
+    ("sec.admins", security::admins),
+    ("sec.hardening", security::hardening),
     ("sys.disk_space", disk_space),
 ];
 
@@ -84,6 +130,7 @@ pub fn evaluate(report: &Report, ctx: &Ctx) -> Evaluation {
             Some(c) if c.state == State::Ran => rule(&c.facts, ctx),
             _ => None,
         };
+        let result = if *id == "sec.files.scripts" { security::raise_started(report, result) } else { result };
         findings.push(match result {
             Some((variant, severity, items)) => Finding { check_id: id.to_string(), variant, severity, items },
             None => {
@@ -240,7 +287,7 @@ fn threats(f: &Value, ctx: &Ctx) -> RuleResult {
 
 // ---- Defender: exclusions ----
 
-fn exclusions(f: &Value, _: &Ctx) -> RuleResult {
+fn exclusions(f: &Value, ctx: &Ctx) -> RuleResult {
     let mut items = vec![];
     for (key, parameter, label, judge) in [
         ("paths", "ExclusionPath", "ফোল্ডার বা ফাইল", risky_path as fn(&str) -> bool),
@@ -262,15 +309,10 @@ fn exclusions(f: &Value, _: &Ctx) -> RuleResult {
             } else {
                 item.manual = true;
             }
-            items.push(item);
+            items.push(ctx.known("sec.defender.exclusions", format!("{key}|{}", v.trim().to_lowercase()), item));
         }
     }
-    items.sort_by_key(|i| std::cmp::Reverse(i.severity));
-    Some(match items.first().map(|i| i.severity) {
-        None => ("none", Severity::Fine, items),
-        Some(Severity::Critical) => ("risky", Severity::Critical, items),
-        Some(_) => ("some", Severity::Warning, items),
-    })
+    by_worst(items, "none", "some", "risky")
 }
 
 /// True if the value can sit between single quotes in PowerShell, inside double quotes in CMD.
@@ -386,7 +428,7 @@ mod tests {
 
     fn run(rule: Rule, facts: Value) -> Option<(&'static str, Severity)> {
         let limits = Thresholds::default();
-        rule(&facts, &Ctx { now: NOW, utc_offset_minutes: 360, limits: &limits }).map(|(v, s, _)| (v, s))
+        rule(&facts, &Ctx { now: NOW, utc_offset_minutes: 360, limits: &limits, approvals: &Approvals::default() }).map(|(v, s, _)| (v, s))
     }
 
     fn report(checks: Value) -> Report {
@@ -399,7 +441,7 @@ mod tests {
 
     fn eval(checks: Value) -> Evaluation {
         let limits = Thresholds::default();
-        evaluate(&report(checks), &Ctx { now: NOW, utc_offset_minutes: 360, limits: &limits })
+        evaluate(&report(checks), &Ctx { now: NOW, utc_offset_minutes: 360, limits: &limits, approvals: &Approvals::default() })
     }
 
     #[test]
@@ -478,7 +520,8 @@ mod tests {
         assert!(safe_in_command("C:\\Program Files (x86)\\Tally ERP\\*"));
 
         let limits = Thresholds::default();
-        let ctx = Ctx { now: NOW, utc_offset_minutes: 360, limits: &limits };
+        let none = Approvals::default();
+        let ctx = Ctx { now: NOW, utc_offset_minutes: 360, limits: &limits, approvals: &none };
         let (_, _, items) =
             exclusions(&json!({"paths": ["D:\\a'b", "D:\\ok"], "processes": [], "extensions": []}), &ctx).unwrap();
         assert!(items[0].command.is_none() && items[0].manual);
@@ -509,7 +552,7 @@ mod tests {
         let good_disk = json!({"id": "sys.disk_space", "state": "ran", "facts": {"drives": [{"drive": "C:", "free_bytes": 5e11, "total_bytes": 1e12}]}});
         let e = eval(json!([good_disk]));
         assert_eq!(e.overall, Severity::Unknown);
-        assert_eq!(e.count(Severity::Unknown), 3);
+        assert_eq!(e.count(Severity::Unknown), RULES.len() - 1);
         for state in ["failed", "timeout", "not_applicable"] {
             let e = eval(json!([{"id": "sys.disk_space", "state": state, "facts": good_disk["facts"]}]));
             assert_eq!(e.count(Severity::Fine), 0, "{state}");

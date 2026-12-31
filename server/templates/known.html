@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}চেনা জিনিস{% endblock %}
+{% block nav %}{% include "nav.html" %}{% endblock %}
+{% block main %}
+<h1>চেনা জিনিস</h1>
+<p>এগুলো আপনি চেনা বলে চিহ্ন দিয়েছেন, তাই সমস্যা হিসেবে গোনা হয় না। ফাইল, স্বাক্ষর বা কমান্ড বদলে গেলে চিহ্নটি আর কাজ করে না।</p>
+{% if rows.is_empty() %}
+<section class="panel"><p>এখনো কিছু চিহ্ন দেওয়া হয়নি। পিসির পাতায় কোনো জিনিসের নিচে "এটি আমার চেনা" চাপলে এখানে আসবে।</p></section>
+{% else %}
+<table class="pcs">
+  <thead><tr><th>জিনিস</th><th>কারণ</th><th>কোথায়</th><th></th></tr></thead>
+  <tbody>
+  {% for r in rows %}
+  <tr>
+    <td>{{ r.text }}<br><span class="muted">{{ r.check_name }}, {{ r.when }}</span></td>
+    <td>{{ r.reason }}</td>
+    <td>{{ r.place }}</td>
+    <td><form method="post" action="/known/undo"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="id" value="{{ r.id }}"><button class="quiet">চিহ্ন তুলুন</button></form></td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endif %}
+{% endblock %}

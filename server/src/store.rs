@@ -5,7 +5,7 @@ use sqlx::{
     sqlite::{SqliteConnectOptions, SqliteJournalMode, SqlitePoolOptions, SqliteRow, SqliteSynchronous},
 };
 
-use crate::{crypto::sha256_hex, fmt::now, report::Report};
+use crate::{approvals::Approvals, crypto::sha256_hex, fmt::now, report::Report};
 
 type Result<T> = std::result::Result<T, sqlx::Error>;
 
@@ -36,6 +36,16 @@ pub struct StoredReport {
     pub json: String,
 }
 
+pub struct ApprovalRow {
+    pub id: i64,
+    pub check_id: String,
+    pub item_text: String,
+    pub reason: String,
+    pub created_at: i64,
+    /// None means every PC.
+    pub hostname: Option<String>,
+}
+
 #[derive(Debug, PartialEq, Eq)]
 pub enum Saved {
     New,
@@ -51,7 +61,7 @@ const MAX_REPORTS_PER_DAY: i64 = 100;
 const MAX_PENDING: i64 = 100;
 
 /// Database changes in order. Never edit an old one: add a new file and a new line.
-const MIGRATIONS: &[&str] = &[include_str!("../migrations/0001_init.sql")];
+const MIGRATIONS: &[&str] = &[include_str!("../migrations/0001_init.sql"), include_str!("../migrations/0002_approvals.sql")];
 
 async fn migrate(pool: &SqlitePool) -> Result<()> {
     let done: i64 = sqlx::query_scalar("PRAGMA user_version").fetch_one(pool).await?;
@@ -258,6 +268,11 @@ impl Store {
                     .bind(o)
                     .execute(&mut *tx)
                     .await?;
+                sqlx::query("UPDATE OR IGNORE approvals SET device_id = ? WHERE device_id = ?")
+                    .bind(id)
+                    .bind(o)
+                    .execute(&mut *tx)
+                    .await?;
                 sqlx::query("UPDATE devices SET label = (SELECT label FROM devices WHERE id = ?1) WHERE id = ?2 AND label = ''")
                     .bind(o)
                     .bind(id)
@@ -271,6 +286,61 @@ impl Store {
 
     pub async fn reject(&self, id: i64) -> Result<()> {
         sqlx::query("DELETE FROM devices WHERE id = ? AND status = 'pending'").bind(id).execute(&self.pool).await?;
+        Ok(())
+    }
+
+    // ---- approvals ----
+
+    /// What counts for one PC: its own approvals and those for every PC.
+    pub async fn approvals_for(&self, device: i64) -> Result<Approvals> {
+        let rows: Vec<(String, String, String)> = sqlx::query_as(
+            "SELECT check_id, fingerprint, reason FROM approvals WHERE device_id IS NULL OR device_id = ?",
+        )
+        .bind(device)
+        .fetch_all(&self.pool)
+        .await?;
+        Ok(Approvals::new(rows))
+    }
+
+    pub async fn add_approval(&self, check_id: &str, key: &str, device: Option<i64>, text: &str, reason: &str) -> Result<()> {
+        sqlx::query(
+            "INSERT INTO approvals (check_id, fingerprint, device_id, item_text, reason, created_at)
+             VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING",
+        )
+        .bind(check_id)
+        .bind(key)
+        .bind(device)
+        .bind(text)
+        .bind(reason)
+        .bind(now())
+        .execute(&self.pool)
+        .await?;
+        Ok(())
+    }
+
+    pub async fn approvals(&self) -> Result<Vec<ApprovalRow>> {
+        let rows = sqlx::query(
+            "SELECT a.id, a.check_id, a.item_text, a.reason, a.created_at, d.hostname
+             FROM approvals a LEFT JOIN devices d ON d.id = a.device_id ORDER BY a.id DESC",
+        )
+        .fetch_all(&self.pool)
+        .await?;
+        rows.iter()
+            .map(|r| {
+                Ok(ApprovalRow {
+                    id: r.try_get("id")?,
+                    check_id: r.try_get("check_id")?,
+                    item_text: r.try_get("item_text")?,
+                    reason: r.try_get("reason")?,
+                    created_at: r.try_get("created_at")?,
+                    hostname: r.try_get("hostname")?,
+                })
+            })
+            .collect()
+    }
+
+    pub async fn undo_approval(&self, id: i64) -> Result<()> {
+        sqlx::query("DELETE FROM approvals WHERE id = ?").bind(id).execute(&self.pool).await?;
         Ok(())
     }
 

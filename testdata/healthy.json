@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "device_id": "11111111-1111-4111-8111-111111111111",
-  "collector_version": "0.1.0",
+  "collector_version": "0.2.0",
   "started_at": "2026-12-31T07:03:17Z",
   "finished_at": "2026-12-31T07:04:40Z",
   "kind": "quick",
@@ -49,6 +49,141 @@
         "paths": [],
         "processes": [],
         "extensions": []
+      }
+    },
+    {
+      "id": "sec.defender.signatures",
+      "state": "ran",
+      "ms": 200,
+      "error": null,
+      "facts": {
+        "age_days": 0,
+        "updated": null
+      }
+    },
+    {
+      "id": "sec.shortcut_worm",
+      "state": "ran",
+      "ms": 200,
+      "error": null,
+      "facts": {
+        "services": [],
+        "unread_services": 0,
+        "fake_windows": false,
+        "files": [],
+        "processes": [],
+        "tor_port": false,
+        "drives": []
+      }
+    },
+    {
+      "id": "sec.startup.tasks",
+      "state": "ran",
+      "ms": 200,
+      "error": null,
+      "facts": {
+        "total": 150,
+        "count": 0,
+        "entries": []
+      }
+    },
+    {
+      "id": "sec.startup.registry",
+      "state": "ran",
+      "ms": 200,
+      "error": null,
+      "facts": {
+        "count": 1,
+        "entries": [
+          {
+            "name": "SecurityHealth",
+            "user": "",
+            "command": "C:\\Windows\\System32\\SecurityHealthSystray.exe",
+            "arguments": "",
+            "file": {
+              "path": "C:\\Windows\\System32\\SecurityHealthSystray.exe",
+              "exists": true,
+              "signature": "Valid",
+              "signer": "CN=Microsoft Windows, O=Microsoft Corporation, L=Redmond, S=Washington, C=US",
+              "sha256": null
+            },
+            "script": null
+          }
+        ],
+        "signed_out_users": []
+      }
+    },
+    {
+      "id": "sec.startup.folders",
+      "state": "ran",
+      "ms": 200,
+      "error": null,
+      "facts": {
+        "count": 0,
+        "entries": []
+      }
+    },
+    {
+      "id": "sec.files.scripts",
+      "state": "ran",
+      "ms": 200,
+      "error": null,
+      "facts": {
+        "count": 0,
+        "files": []
+      }
+    },
+    {
+      "id": "sec.remote_tools",
+      "state": "ran",
+      "ms": 200,
+      "error": null,
+      "facts": {
+        "tools": [],
+        "rdp": false
+      }
+    },
+    {
+      "id": "sec.admins",
+      "state": "ran",
+      "ms": 200,
+      "error": null,
+      "facts": {
+        "members": [
+          {
+            "name": "PC\\Administrator",
+            "sid": "S-1-5-21-1-2-3-500",
+            "local": true,
+            "enabled": false
+          }
+        ],
+        "method": "cmdlet"
+      }
+    },
+    {
+      "id": "sec.hardening",
+      "state": "ran",
+      "ms": 200,
+      "error": null,
+      "facts": {
+        "firewall": [
+          {
+            "profile": "Domain",
+            "enabled": true
+          },
+          {
+            "profile": "Private",
+            "enabled": true
+          },
+          {
+            "profile": "Public",
+            "enabled": true
+          }
+        ],
+        "uac": 1,
+        "autorun": 255,
+        "wsh": 0,
+        "smb1": false
       }
     },
     {

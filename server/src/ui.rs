@@ -209,7 +209,8 @@ async fn latest(app: &App, device: i64) -> Result<Option<Latest>, Response> {
     let Some(stored) = app.store.latest_report(device).await.map_err(oops)? else { return Ok(None) };
     let report: Report = serde_json::from_str(&stored.json).map_err(oops)?;
     let limits = &app.config.thresholds;
-    let ctx = Ctx { now: now(), utc_offset_minutes: app.config.utc_offset_minutes, limits };
+    let approvals = app.store.approvals_for(device).await.map_err(oops)?;
+    let ctx = Ctx { now: now(), utc_offset_minutes: app.config.utc_offset_minutes, limits, approvals: &approvals };
     Ok(Some(Latest {
         evaluation: evaluate(&report, &ctx),
         stale: ctx.now - stored.received_at > limits.stale_report_days * 86400,
@@ -350,7 +351,7 @@ impl CommandView {
         let (icon, word) = match c.risk {
             Risk::Safe => ("🟢", "কিছু বদলায় না"),
             Risk::Changes => ("🟡", "একটি সেটিং বদলায়"),
-            Risk::Danger => ("🔴", "পিসি রিস্টার্ট করে বা ফাইল সরায়"),
+            Risk::Danger => ("🔴", "পিসি রিস্টার্ট করে বা কিছু সরায়"),
         };
         Self {
             text: c.text.clone(),
@@ -367,12 +368,16 @@ struct ItemView {
     icon: &'static str,
     word: &'static str,
     text: String,
-    command: Option<CommandView>,
+    commands: Vec<CommandView>,
     manual: bool,
+    /// Set when the owner can mark this item as known.
+    key: String,
+    approved: String,
 }
 
 struct Card {
     anchor: String,
+    check_id: String,
     check_name: String,
     badge: Badge,
     open: bool,
@@ -474,6 +479,7 @@ fn card(app: &App, f: &Finding, defender_off: bool) -> Card {
     let commands: Vec<CommandView> = guide.commands.iter().filter(usable).map(CommandView::new).collect();
     Card {
         anchor: anchor(f),
+        check_id: f.check_id.clone(),
         check_name: app.guides.name(&f.check_id).into(),
         badge: badge(f.severity),
         open: f.severity >= Severity::Warning,
@@ -484,12 +490,15 @@ fn card(app: &App, f: &Finding, defender_off: bool) -> Card {
             .iter()
             .map(|i| {
                 let b = badge(i.severity);
+                let fixed = if i.severity >= Severity::Warning { app.guides.item_commands(&f.check_id, i.kind) } else { &[] };
                 ItemView {
                     icon: b.icon,
                     word: b.word,
                     text: i.text.clone(),
-                    command: i.command.as_ref().filter(usable).map(CommandView::new),
+                    commands: i.command.iter().chain(fixed).filter(usable).map(CommandView::new).collect(),
                     manual: i.manual,
+                    key: i.key.clone().filter(|_| i.severity >= Severity::Warning).unwrap_or_default(),
+                    approved: i.approved.clone().unwrap_or_default(),
                 }
             })
             .collect(),
@@ -552,6 +561,78 @@ pub async fn reject(State(app): State<App>, s: Session, Path(id): Path<i64>, For
     s.check(&f.csrf)?;
     app.store.reject(id).await.map_err(oops)?;
     Ok(Redirect::to("/").into_response())
+}
+
+// ---- things the owner knows ----
+
+#[derive(Deserialize)]
+pub struct KnownForm {
+    csrf: String,
+    check_id: String,
+    key: String,
+    reason: String,
+    scope: String,
+}
+
+pub async fn approve_item(State(app): State<App>, s: Session, Path(id): Path<i64>, Form(f): Form<KnownForm>) -> Page {
+    s.check(&f.csrf)?;
+    let reason: String = crate::report::clean(f.reason.trim()).chars().take(200).collect();
+    // The item must really be in the newest report. This also keeps threats from being approved:
+    // they have no key.
+    let item = latest(&app, id).await?.and_then(|l| {
+        let finding = l.evaluation.findings.into_iter().find(|x| x.check_id == f.check_id)?;
+        finding.items.into_iter().find(|i| i.severity >= Severity::Warning && i.key.as_deref() == Some(&f.key))
+    });
+    let (Some(item), false) = (item, reason.is_empty()) else {
+        let page = MessagePage {
+            title: "চিহ্ন দেওয়া যায়নি",
+            text: "কারণের ঘরটি খালি ছিল, অথবা নতুন রিপোর্টে জিনিসটি আর নেই। পিসির পাতাটি আবার খুলে দেখুন।",
+        };
+        return Ok((StatusCode::BAD_REQUEST, show(page)?).into_response());
+    };
+    let device = (f.scope != "all").then_some(id);
+    app.store.add_approval(&f.check_id, &f.key, device, &item.text, &reason).await.map_err(oops)?;
+    Ok(Redirect::to(&format!("/pc/{id}#c-{}", f.check_id.replace('.', "-"))).into_response())
+}
+
+struct KnownView {
+    id: i64,
+    check_name: String,
+    text: String,
+    reason: String,
+    place: String,
+    when: String,
+}
+
+#[derive(Template)]
+#[template(path = "known.html")]
+struct KnownPage {
+    csrf: String,
+    rows: Vec<KnownView>,
+}
+
+pub async fn known_page(State(app): State<App>, s: Session) -> Page {
+    let rows = app.store.approvals().await.map_err(oops)?;
+    show(KnownPage {
+        csrf: s.csrf,
+        rows: rows
+            .into_iter()
+            .map(|r| KnownView {
+                id: r.id,
+                check_name: app.guides.name(&r.check_id).into(),
+                text: r.item_text,
+                reason: r.reason,
+                place: r.hostname.unwrap_or_else(|| "সব পিসি".into()),
+                when: date_time(r.created_at, app.config.utc_offset_minutes),
+            })
+            .collect(),
+    })
+}
+
+pub async fn undo_approval(State(app): State<App>, s: Session, Form(f): Form<CancelForm>) -> Page {
+    s.check(&f.csrf)?;
+    app.store.undo_approval(f.id).await.map_err(oops)?;
+    Ok(Redirect::to("/known").into_response())
 }
 
 // ---- add a PC ----

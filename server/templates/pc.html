@@ -36,8 +36,20 @@
   <ul class="items">
     {% for i in c.items %}
     <li><span title="{{ i.word }}">{{ i.icon }}<span class="hidden"> {{ i.word }}</span></span> <span class="value">{{ i.text }}</span>
-      {% if let Some(x) = i.command %}{% call cmd::command_box(x) %}{% endcall %}{% endif %}
+      {% if !i.approved.is_empty() %}<span class="known">✔ আপনার চেনা: {{ i.approved }}</span>{% endif %}
+      {% for x in i.commands %}{% call cmd::command_box(x) %}{% endcall %}{% endfor %}
       {% if i.manual %}<p class="notice warning">এই নামে বিশেষ চিহ্ন বা অন্য ভাষার অক্ষর আছে, তাই তৈরি কমান্ড দেওয়া নিরাপদ নয়। পিসিতে Windows Security খুলুন, তারপর Virus &amp; threat protection, Manage settings, Exclusions। সেখান থেকে হাতে সরান।</p>{% endif %}
+      {% if !i.key.is_empty() %}
+      <details class="undo"><summary>এটি আমার চেনা</summary>
+        <form method="post" action="/pc/{{ id }}/known" class="inline-form">
+          <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="check_id" value="{{ c.check_id }}"><input type="hidden" name="key" value="{{ i.key }}">
+          <label>কেন ঠিক আছে <input name="reason" required maxlength="200" placeholder="যেমন: অফিসের হিসাবের সফটওয়্যার"></label>
+          <button name="scope" value="one">শুধু এই পিসিতে</button>
+          <button name="scope" value="all" class="quiet">সব পিসিতে</button>
+        </form>
+        <p class="muted">ফাইল বা কমান্ড বদলে গেলে এটি আবার দেখাবে।</p>
+      </details>
+      {% endif %}
     </li>
     {% endfor %}
   </ul>

@@ -95,7 +95,12 @@ pub async fn ingest(State(app): State<App>, headers: HeaderMap, body: Bytes) -> 
         Ok(Saved::TooMany) => return refuse(StatusCode::TOO_MANY_REQUESTS, "too_many_reports"),
         Err(e) => return broken(e),
     }
+    let approvals = match app.store.approvals_for(device.id).await {
+        Ok(a) => a,
+        Err(e) => return broken(e),
+    };
     let ctx = Ctx {
+        approvals: &approvals,
         now: now(),
         utc_offset_minutes: app.config.utc_offset_minutes,
         limits: &app.config.thresholds,

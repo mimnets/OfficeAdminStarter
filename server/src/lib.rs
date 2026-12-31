@@ -1,4 +1,5 @@
 pub mod api;
+pub mod approvals;
 pub mod auth;
 pub mod client_zip;
 pub mod config;
@@ -57,6 +58,9 @@ pub fn router(app: App) -> Router {
         .route("/pc/{id}/revoke", post(ui::revoke))
         .route("/pc/{id}/approve", post(ui::approve))
         .route("/pc/{id}/reject", post(ui::reject))
+        .route("/pc/{id}/known", post(ui::approve_item))
+        .route("/known", get(ui::known_page))
+        .route("/known/undo", post(ui::undo_approval))
         .route("/add", get(ui::add_page))
         .route("/add/zip", post(ui::make_zip))
         .route("/add/cancel", post(ui::cancel_token))

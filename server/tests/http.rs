@@ -170,7 +170,7 @@ async fn reports() {
     let good = sample("infected", UUID);
     let (code, v) = s.api("/api/v1/reports", &key, good.clone()).await;
     assert_eq!(code, StatusCode::OK);
-    assert_eq!((&v["critical"], &v["warnings"]), (&json!(4), &json!(0)));
+    assert_eq!((&v["critical"], &v["warnings"]), (&json!(9), &json!(3)));
     // Only an acknowledgement may go back to the PC.
     let mut keys: Vec<_> = v.as_object().unwrap().keys().cloned().collect();
     keys.sort();
@@ -285,7 +285,7 @@ async fn pc_pages_show_the_right_things() {
     assert!(text(s.get(&format!("/pc/{id}"), &c).await).await.contains("রিপোর্ট আসেনি"));
     s.api("/api/v1/reports", &key, sample("infected", UUID)).await;
     let page = text(s.get(&format!("/pc/{id}"), &c).await).await;
-    for wanted in ["৪টি জরুরি সমস্যা", "আগে এটি করুন", "Start-MpWDOScan", "-ExclusionExtension", "D:\\Accounts\\Tally"] {
+    for wanted in ["৯টি জরুরি সমস্যা", "আগে এটি করুন", "Start-MpWDOScan", "-ExclusionExtension", "D:\\Accounts\\Tally"] {
         assert!(page.contains(wanted), "{wanted}");
     }
     assert!(!page.contains("Remove-MpPreference -ExclusionPath &#39;D:\\a"), "no command with an unsafe path");
@@ -293,6 +293,47 @@ async fn pc_pages_show_the_right_things() {
     let two = "22222222-2222-4222-8222-222222222222";
     let key = s.pc(two, "PC-12").await;
     let (_, v) = s.api("/api/v1/reports", &key, sample("partial", two)).await;
-    assert_eq!((&v["critical"], &v["warnings"], &v["unknown"]), (&json!(0), &json!(1), &json!(3)));
+    assert_eq!((&v["critical"], &v["warnings"], &v["unknown"]), (&json!(0), &json!(1), &json!(12)));
     assert_eq!(s.get("/pc/999", &c).await.status(), StatusCode::NOT_FOUND);
+}
+
+#[tokio::test]
+async fn known_items() {
+    let s = server().await;
+    let session = s.log_in().await;
+    let other = "22222222-2222-4222-8222-222222222222";
+    for (uuid, host) in [(UUID, "PC-A"), (other, "PC-B")] {
+        let key = s.pc(uuid, host).await;
+        let (code, _) = s.api("/api/v1/reports", &key, sample("infected", uuid).replace("aaaaaaaa-", if uuid == UUID { "aaaaaaaa-" } else { "bbbbbbbb-" })).await;
+        assert_eq!(code, StatusCode::OK);
+    }
+    let page = text(s.get("/pc/1", &session).await).await;
+    let csrf = page.split("name=\"csrf\" value=\"").nth(1).unwrap().split('"').next().unwrap().to_string();
+    let tool = page.split("value=\"sec.remote_tools\"").nth(1).expect("AnyDesk can be marked");
+    let key = tool.split("value=\"").nth(1).unwrap().split('"').next().unwrap().replace("&#38;", "&");
+    let encode = |v: &str| v.bytes().map(|b| format!("%{b:02X}")).collect::<String>();
+    let body = |check: &str, key: &str, reason: &str, scope: &str, csrf: &str| {
+        format!("csrf={}&check_id={check}&key={}&reason={}&scope={scope}", encode(csrf), encode(key), encode(reason))
+    };
+    let marked = |page: &str| page.contains("আপনার চেনা: helpdesk");
+
+    // Refused: wrong form token, no reason, an item that is not in the report, a threat.
+    assert!(!s.form("/pc/1/known", &session, ORIGIN, &body("sec.remote_tools", &key, "helpdesk", "one", "bad")).await.status().is_redirection());
+    for (check, k, reason) in [("sec.remote_tools", key.as_str(), " "), ("sec.remote_tools", "made-up", "x"), ("sec.defender.threats", "", "x")] {
+        let r = s.form("/pc/1/known", &session, ORIGIN, &body(check, k, reason, "one", &csrf)).await;
+        assert_eq!(r.status(), StatusCode::BAD_REQUEST, "{check}");
+    }
+
+    // One PC only.
+    let r = s.form("/pc/1/known", &session, ORIGIN, &body("sec.remote_tools", &key, "helpdesk", "one", &csrf)).await;
+    assert_eq!(r.status(), StatusCode::SEE_OTHER);
+    assert!(marked(&text(s.get("/pc/1", &session).await).await));
+    assert!(!marked(&text(s.get("/pc/2", &session).await).await));
+    assert!(text(s.get("/known", &session).await).await.contains("PC-A"));
+
+    // Undo, then every PC.
+    s.form("/known/undo", &session, ORIGIN, &format!("csrf={}&id=1", encode(&csrf))).await;
+    assert!(!marked(&text(s.get("/pc/1", &session).await).await));
+    s.form("/pc/1/known", &session, ORIGIN, &body("sec.remote_tools", &key, "helpdesk", "all", &csrf)).await;
+    assert!(marked(&text(s.get("/pc/2", &session).await).await));
 }
